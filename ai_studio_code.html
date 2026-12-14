@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>나라주간보호센터 · 요양보호사 적정 돌봄 & 기록 마스터 10</title>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --primary-soft: #ccfbf1;
+      --accent: #f59e0b;
+      --bg: #f0fdfa;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --good: #16a34a;
+      --good-bg: #dcfce7;
+      --bad: #dc2626;
+      --bad-bg: #fee2e2;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: linear-gradient(160deg, #ecfeff 0%, #f0fdf4 50%, #fefce8 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 14px 12px 28px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 580px;
+      background: var(--card);
+      border-radius: 26px;
+      box-shadow: 0 18px 45px rgba(15, 118, 110, 0.14);
+      border: 2px solid #cbd5e1;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .top-header {
+      background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
+      color: white;
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 900;
+      font-size: 0.96rem;
+      letter-spacing: -0.3px;
+    }
+
+    .sound-btn {
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      color: white;
+      border-radius: 99px;
+      padding: 5px 11px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .character-stage {
+      background: linear-gradient(180deg, #f0fdfa 0%, #ffffff 100%);
+      padding: 14px 18px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .nara-avatar-box {
+      width: 76px;
+      height: 76px;
+      flex-shrink: 0;
+      background: #ccfbf1;
+      border-radius: 22px;
+      border: 3px solid #5eead4;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transition: transform 0.25s ease, background 0.25s ease;
+    }
+
+    .nara-avatar-box.happy {
+      background: #dcfce7;
+      border-color: #4ade80;
+      animation: bounce 0.5s ease;
+    }
+
+    .nara-avatar-box.oops {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      animation: shake 0.4s ease;
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      40% { transform: translateY(-8px) scale(1.05); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    .stage-speech {
+      flex: 1;
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 10px 13px;
+      font-size: 0.84rem;
+      line-height: 1.48;
+      color: #334155;
+    }
+
+    .stage-speech strong {
+      color: var(--primary);
+    }
+
+    .hud-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 18px 6px;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .hud-badges {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .b-step { background: #e0f2fe; color: #0369a1; }
+    .b-score { background: #fef3c7; color: #b45309; }
+    .b-combo { background: #ffe4e6; color: #be123c; }
+
+    .progress-wrap {
+      margin: 0 18px 14px;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #14b8a6, #22c55e);
+      transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .body-area {
+      padding: 4px 18px 22px;
+    }
+
+    .category-tag {
+      display: inline-block;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+
+    .case-title {
+      font-size: 1.13rem;
+      font-weight: 900;
+      line-height: 1.4;
+      margin-bottom: 10px;
+      color: #0f172a;
+    }
+
+    .situation-card {
+      background: #fffbeb;
+      border: 2px dashed #fcd34d;
+      border-radius: 16px;
+      padding: 13px 15px;
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: #451a03;
+      margin-bottom: 14px;
+    }
+
+    .situation-label {
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: #b45309;
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-bottom: 14px;
+    }
+
+    .opt-btn {
+      width: 100%;
+      text-align: left;
+      padding: 13px 14px;
+      border-radius: 14px;
+      border: 2px solid #e2e8f0;
+      background: #f8fafc;
+      color: #1e293b;
+      font-size: 0.89rem;
+      font-weight: 700;
+      line-height: 1.5;
+      cursor: pointer;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      transition: all 0.16s ease;
+    }
+
+    .opt-btn:hover:not(:disabled) {
+      border-color: #14b8a6;
+      background: #f0fdfa;
+      transform: translateY(-1px);
+    }
+
+    .opt-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      background: #e2e8f0;
+      color: #475569;
+      font-size: 0.78rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .opt-btn.correct {
+      background: var(--good-bg);
+      border-color: var(--good);
+      color: #14532d;
+    }
+    .opt-btn.correct .opt-num {
+      background: var(--good);
+      color: white;
+    }
+
+    .opt-btn.wrong {
+      background: var(--bad-bg);
+      border-color: var(--bad);
+      color: #7f1d1d;
+    }
+    .opt-btn.wrong .opt-num {
+      background: var(--bad);
+      color: white;
+    }
+
+    .feedback-card {
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+      font-size: 0.87rem;
+      line-height: 1.55;
+      display: none;
+      animation: fadeIn 0.25s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .feedback-card.good {
+      background: #f0fdf4;
+      border: 1.5px solid #86efac;
+      color: #14532d;
+    }
+
+    .feedback-card.bad {
+      background: #fef2f2;
+      border: 1.5px solid #fca5a5;
+      color: #7f1d1d;
+    }
+
+    .rule-pill {
+      display: inline-block;
+      margin-top: 7px;
+      background: rgba(255, 255, 255, 0.85);
+      padding: 4px 10px;
+      border-radius: 7px;
+      font-size: 0.79rem;
+      font-weight: 800;
+    }
+
+    .main-btn {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #0f766e, #0d9488);
+      color: white;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(13, 148, 136, 0.28);
+      transition: transform 0.1s;
+    }
+
+    .main-btn:active {
+      transform: scale(0.99);
+    }
+
+    .start-hero {
+      text-align: center;
+      padding: 12px 4px;
+    }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 16px 0 18px;
+      text-align: left;
+    }
+
+    .feature-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.81rem;
+      line-height: 1.4;
+    }
+
+    .feature-box strong {
+      display: block;
+      color: var(--primary);
+      margin-bottom: 2px;
+    }
+
+    .rank-badge {
+      width: 106px;
+      height: 106px;
+      border-radius: 50%;
+      margin: 10px auto 12px;
+      background: linear-gradient(135deg, #fef3c7, #fde68a);
+      border: 4px solid #f59e0b;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      color: #92400e;
+      box-shadow: 0 8px 20px rgba(245, 158, 11, 0.25);
+    }
+
+    .rank-letter {
+      font-size: 2.3rem;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .result-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0 18px;
+    }
+
+    .metric {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+
+    .metric-label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .metric-val {
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: var(--primary);
+    }
+
+    .notebook-title {
+      text-align: left;
+      font-size: 0.94rem;
+      font-weight: 900;
+      margin: 10px 0 8px;
+      color: #0f172a;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .notebook-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 270px;
+      overflow-y: auto;
+      padding-right: 4px;
+      margin-bottom: 16px;
+      text-align: left;
+    }
+
+    .nb-item {
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-size: 0.81rem;
+      line-height: 1.48;
+      border: 1px solid #e2e8f0;
+    }
+
+    .nb-item.ok { background: #f0fdf4; border-color: #bbf7d0; }
+    .nb-item.miss { background: #fff7ed; border-color: #fed7aa; }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 99;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="app">
+    <div class="top-header">
+      <div class="brand">📋 나라주간보호센터 · 적정 돌봄 &amp; 기록 수첩</div>
+      <button class="sound-btn" id="sound-toggle" onclick="toggleSound()">🔊 소리 켜짐</button>
+    </div>
+
+    <div class="character-stage">
+      <div class="nara-avatar-box" id="nara-box">
+        <svg id="nara-svg" viewBox="0 0 80 80" width="64" height="64">
+          <circle cx="40" cy="34" r="22" fill="#451a03"/>
+          <circle cx="18" cy="36" r="8" fill="#451a03"/>
+          <circle cx="62" cy="36" r="8" fill="#451a03"/>
+          <circle cx="56" cy="22" r="4.5" fill="#f472b6"/>
+          <circle cx="56" cy="22" r="1.8" fill="#fef08a"/>
+          <path d="M22 76 C22 58, 58 58, 58 76 Z" fill="#0d9488"/>
+          <path d="M32 60 L48 60 L46 76 L34 76 Z" fill="#ffffff"/>
+          <circle cx="40" cy="38" r="18" fill="#fed7aa"/>
+          <path d="M22 36 C24 22, 56 22, 58 36 C50 29, 30 29, 22 36 Z" fill="#451a03"/>
+          <g id="eyes-normal">
+            <circle cx="33" cy="39" r="2.6" fill="#1e293b"/>
+            <circle cx="47" cy="39" r="2.6" fill="#1e293b"/>
+            <circle cx="32.2" cy="38" r="0.9" fill="#fff"/>
+            <circle cx="46.2" cy="38" r="0.9" fill="#fff"/>
+          </g>
+          <g id="eyes-happy" class="hidden">
+            <path d="M29 40 Q33 35 37 40" stroke="#1e293b" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+            <path d="M43 40 Q47 35 51 40" stroke="#1e293b" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+          </g>
+          <g id="eyes-oops" class="hidden">
+            <path d="M30 37 L36 41 M36 37 L30 41" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M44 37 L50 41 M50 37 L44 41" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"/>
+          </g>
+          <ellipse cx="28" cy="43" rx="3.5" ry="2" fill="#fb7185" opacity="0.55"/>
+          <ellipse cx="52" cy="43" rx="3.5" ry="2" fill="#fb7185" opacity="0.55"/>
+          <path id="mouth-path" d="M36 46 Q40 50 44 46" stroke="#be123c" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <rect x="52" y="54" width="16" height="20" rx="3" fill="#fef08a" stroke="#ca8a04" stroke-width="1.5"/>
+          <line x1="55" y1="60" x2="65" y2="60" stroke="#94a3b8" stroke-width="1.5"/>
+          <line x1="55" y1="65" x2="65" y2="65" stroke="#94a3b8" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div class="stage-speech" id="nara-speech">
+        안녕! <strong>나라주간보호센터</strong>의 나라 요양보호사예요.<br />
+        나를 보호하고 어르신의 권리를 지키는 10가지 핵심 약속, 함께 확인해 볼까요?
+      </div>
+    </div>
+
+    <div id="hud-area" class="hidden">
+      <div class="hud-strip">
+        <div class="hud-badges">
+          <span class="badge b-step" id="hud-step">1 / 10</span>
+          <span class="badge b-score" id="hud-score">0점</span>
+          <span class="badge b-combo hidden" id="hud-combo">🔥 2연속!</span>
+        </div>
+        <span style="font-size:0.78rem; color:var(--muted);" id="hud-acc">정답률 100%</span>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+    </div>
+
+    <!-- 1. 시작 화면 -->
+    <div id="start-screen" class="body-area start-hero">
+      <span class="category-tag">나라주간보호센터 적정 서비스 지침</span>
+      <h2 style="font-size:1.28rem; font-weight:900; margin-bottom:8px;">
+        장기요양 적정 서비스 10대 행동 &amp; 기록
+      </h2>
+      <p style="font-size:0.89rem; color:var(--muted); line-height:1.55;">
+        국가의 소중한 보험으로 운영되는 노인장기요양제도!<br />
+        10가지 사례를 즐겁게 풀며 내가 얼마나 훌륭한 요양보호사인지 확인해 보세요.
+      </p>
+
+      <div class="feature-grid">
+        <div class="feature-box">
+          <strong>🧵 바늘과 실 원칙</strong>
+          부재중 혼자 남기·태그 전송 금지!
+        </div>
+        <div class="feature-box">
+          <strong>🏥 병원·외출 규정</strong>
+          동행·입원·외식·나들이 중복 금지!
+        </div>
+        <div class="feature-box">
+          <strong>⏰ 시간·간격 규칙</strong>
+          2시간 초과 띄우기 · 5등급 60분 인지!
+        </div>
+        <div class="feature-box">
+          <strong>📝 수기·특이사항</strong>
+          당일 사진전송 · 사유 &amp; 직접 서명!
+        </div>
+      </div>
+
+      <button class="main-btn" onclick="startGame()">10가지 미션 시작하기 ▶</button>
+    </div>
+
+    <!-- 2. 문제 화면 -->
+    <div id="game-screen" class="body-area hidden">
+      <span class="category-tag" id="q-cat">카테고리</span>
+      <h2 class="case-title" id="q-title">질문 제목</h2>
+
+      <div class="situation-card">
+        <span class="situation-label" id="q-sit-label">📌 현장 상황</span>
+        <div id="q-sit-text">상황 설명</div>
+      </div>
+
+      <div class="options-list" id="q-options"></div>
+
+      <div class="feedback-card" id="q-feedback"></div>
+
+      <button class="main-btn hidden" id="q-next-btn" onclick="nextQuestion()">다음 상황으로 ▶</button>
+    </div>
+
+    <!-- 3. 결과 화면 -->
+    <div id="result-screen" class="body-area hidden" style="text-align:center;">
+      <span class="category-tag">나라주간보호센터 수첩 정리 완료!</span>
+      <h2 id="r-headline" style="font-size:1.3rem; font-weight:900;">수고하셨습니다!</h2>
+
+      <div class="rank-badge">
+        <span class="rank-letter" id="r-grade">S</span>
+        <span style="font-size:0.75rem; font-weight:800;">적정돌봄 등급</span>
+      </div>
+
+      <p id="r-comment" style="font-size:0.89rem; color:#334155; line-height:1.5;"></p>
+
+      <div class="result-metrics">
+        <div class="metric">
+          <div class="metric-label">최종 점수</div>
+          <div class="metric-val" id="r-score">100점</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">맞춘 문항</div>
+          <div class="metric-val" id="r-correct">10 / 10</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">최고 콤보</div>
+          <div class="metric-val" id="r-streak">10연속</div>
+        </div>
+      </div>
+
+      <div class="notebook-title">
+        <span>📖 나라주간보호센터 10대 핵심 지침 요약</span>
+        <span style="font-size:0.75rem; color:var(--muted);">스크롤 확인</span>
+      </div>
+      <div class="notebook-list" id="notebook-list"></div>
+
+      <button class="main-btn" onclick="startGame()">다시 도전해서 100점 받기 ↻</button>
+    </div>
+  </div>
+
+  <script>
+    const cases = [
+      {
+        cat: "원칙 1 · 바늘과 실 원칙 (부재·개인 볼일 금지)",
+        sitLabel: "📌 출근 및 서비스 중 상황",
+        title: "출근해 보니 어르신이 안 계세요! 어떻게 행동해야 할까요?",
+        sit: "오전 9시 어르신 댁에 출근했는데 집이 비어 있습니다. 또는 서비스 중 어르신이 급히 외출하셔서 가정에 요양보호사 혼자 남게 되었습니다.",
+        options: [
+          {
+            text: "수급자와 요양보호사는 바늘과 실처럼 늘 함께 있어야 하므로, 즉시 센터에 알리고 부재 가정에 혼자 남아있거나 혼자 태그 전송을 하지 않는다.",
+            correct: true,
+            fb: "정확합니다! 출근 시 수급자가 없으면 바로 센터에 알리고, 수급자가 있는 장소에서 서비스를 종료해야 합니다. 서비스 중 개인 볼일·개인 병원 진료도 절대 금지입니다!"
+          },
+          {
+            text: "어차피 근무 시간이니 어르신 없이 혼자 집안일을 마저 하고 퇴근 시간에 맞춰 혼자 태그를 전송한다.",
+            correct: false,
+            fb: "절대 안 돼요! 수급자 가정에 혼자 남아있기와 수급자 부재 가정에서 혼자 태그 전송하는 것은 모두 금지사항입니다."
+          },
+          {
+            text: "어르신이 잠시 안 계신 틈을 타 내 개인 볼일과 개인 병원 진료를 얼른 보고 돌아온다.",
+            correct: false,
+            fb: "위험해요! 요양 서비스 시간 중 개인 볼일이나 개인 병원 진료는 엄격히 금지되어 있습니다."
+          }
+        ],
+        rule: "핵심: 바늘과 실 원칙! 부재 시 즉시 센터 보고, 혼자 남기·혼자 태그 전송·개인 볼일 금지"
+      },
+      {
+        cat: "원칙 2 · 병원 동행 & 입원 시간 중복 금지",
+        sitLabel: "🏥 병원 진료 및 입원 상황",
+        title: "어르신이 보호자와 병원에 가시거나 입원하게 되셨을 때!",
+        sit: "오늘 방문 시간인데 어르신이 보호자와 함께 병원에 가신다고 합니다. 또는 응급 상황으로 병원 입원이 결정되었습니다.",
+        options: [
+          {
+            text: "보호자와 병원 동행 중에는 서비스를 제공하지 않으므로 일정을 빼고, 입원 시 알게 된 즉시 센터에 보고하여 입원 시간 전에 서비스를 종료한다.",
+            correct: true,
+            fb: "완벽해요! 보호자 동행 중에는 서비스 일정을 빼야 하고(요양보호사가 함께 동행할 때는 일정 시간 등록 요청!), 병원 입원 시간과는 절대 중복될 수 없으므로 보호자 인계 후 입원 시간 전에 종료합니다."
+          },
+          {
+            text: "보호자가 계셔도 내가 얼굴을 비췄으니 병원 입원 시간과 겹치더라도 예정된 요양 시간만큼 태그를 유지한다.",
+            correct: false,
+            fb: "안 돼요! 수급자의 병원 입원 시간 동안은 장기요양 서비스를 제공할 수 없으며 시간이 중복되면 안 됩니다."
+          },
+          {
+            text: "병원 입원 수속까지 다 마치고 한참 뒤에 퇴근 태그를 찍고, 센터 보고는 다음 날 출근해서 한다.",
+            correct: false,
+            fb: "수급자 응급·입원 상황은 알게 되는 즉시 센터에 보고하고, 보호자 인계 후 입원 시간 전에 서비스를 종료해야 합니다."
+          }
+        ],
+        rule: "핵심: 보호자 병원 동행·입원 시간과 중복 금지! 입원 시 즉시 보고 및 입원 시간 전 종료"
+      },
+      {
+        cat: "원칙 3 · 외식·나들이·여행·취미활동 금지",
+        sitLabel: "🌿 산책 vs 외식·나들이",
+        title: "어르신이 서비스 시간에 맛집 외식이나 나들이를 가자고 하세요!",
+        sit: "오늘 날씨가 너무 좋다며 어르신이 \"요양 시간 동안 차 타고 멀리 나들이 가서 외식도 하고 취미 모임도 같이 가자\"고 하십니다.",
+        options: [
+          {
+            text: "요양 서비스 시간 중 수급자의 외식, 나들이, 여행, 취미활동은 금지되어 있음을 정중히 설명드리고, 급여제공계획서에 맞는 적정 서비스를 제공한다.",
+            correct: true,
+            fb: "정답입니다! 노인장기요양 적정 서비스 제공을 위해 요양 서비스 시간 중 수급자의 외식, 나들이, 여행, 취미활동은 금지사항입니다."
+          },
+          {
+            text: "어르신이 즐거워하시면 다 정서지원이니 서비스 시간 그대로 태그를 켜둔 채 외식과 나들이를 함께 다녀온다.",
+            correct: false,
+            fb: "주의하세요! 요양 서비스 시간 중 외식, 나들이, 여행, 취미활동은 규정상 금지된 항목입니다."
+          },
+          {
+            text: "장거리 여행만 안 가면 되니까 가까운 식당 외식이나 노래교실 취미활동은 서비스로 인정된다.",
+            correct: false,
+            fb: "거리와 무관하게 요양 서비스 시간 중 외식, 나들이, 여행, 취미활동 모두 금지되어 있습니다."
+          }
+        ],
+        rule: "핵심: 요양 서비스 시간 중 수급자의 외식, 나들이, 여행, 취미활동 금지!"
+      },
+      {
+        cat: "원칙 4 · 급여제공계획서 & 5등급 인지활동 60분",
+        sitLabel: "📅 일정표 및 등급별 서비스",
+        title: "급여제공계획서에 따른 돌봄! 5등급 어르신이라면 꼭 지켜야 할 기준은?",
+        sit: "전월에 일정표를 조율해 오늘 5등급 어르신 댁에 방문했습니다. 1~4등급과 달리 5등급 돌봄에서 반드시 수행하고 기록해야 할 것은?",
+        options: [
+          {
+            text: "급여제공계획서에 맞춰 5등급은 인지활동 지원과 일상생활 함께하기로 하루 60분 이상 인지활동을 반드시 수행하고 기록한다.",
+            correct: true,
+            fb: "정확해요! 1~4등급은 신체·인지·정서·가사·개인활동 지원을 이해해 제공하고, 5등급은 하루 60분 이상 인지활동 수행 및 기록이 필수입니다!"
+          },
+          {
+            text: "5등급도 가사 지원과 청소만 2시간 해드리고 인지활동은 따로 기록하지 않아도 된다.",
+            correct: false,
+            fb: "5등급 수급자는 인지활동 지원과 일상생활 함께하기로 하루 60분 이상 인지활동을 반드시 수행하고 기록해야 합니다."
+          },
+          {
+            text: "전월 일정표는 참고만 하고 매일 방문할 때마다 내 마음대로 서비스 종류와 시간을 바꿔 제공한다.",
+            correct: false,
+            fb: "전월에 수급자와 일정표를 조율·확인하고, 급여제공계획서와 일정표에 따라 요양 서비스를 제공해야 합니다."
+          }
+        ],
+        rule: "핵심: 일정표·계획서 준수! 5등급은 하루 60분 이상 인지활동 필수 수행 및 기록"
+      },
+      {
+        cat: "원칙 5 · 타 기관 중복 금지 & 월 160시간 가족요양",
+        sitLabel: "⏱️ 근무시간 기준 체크",
+        title: "타 기관 근무와 가족요양 시간 기준, 올바르게 알고 있는 것은?",
+        sit: "다른 장기요양기관 근무까지 포함하여 월 근무시간이 많아졌을 때 가족요양이나 타 기관 서비스와 관련한 규정을 확인하려 합니다.",
+        options: [
+          {
+            text: "장기요양기관 포함 월 160시간 이상 근무 시 가족요양 제공이 금지되며, 타 기관과 시간을 중복하여 서비스를 제공하지 않는다.",
+            correct: true,
+            fb: "완벽합니다! 다른 장기요양기관 시간을 포함해 월 160시간 이상 근무하면 가족요양을 제공할 수 없고, 타 기관과의 시간 중복도 엄격히 금지됩니다."
+          },
+          {
+            text: "기관이 서로 다르면 근무시간은 따로 계산되므로 월 160시간이 넘어도 가족요양을 추가로 제공할 수 있다.",
+            correct: false,
+            fb: "아니에요! 모든 장기요양기관 근무시간을 합산해 월 160시간 이상이면 가족요양 제공이 금지됩니다."
+          },
+          {
+            text: "어르신이 원하시면 타 기관 선생님과 같은 시간대에 겹쳐서 들어가 함께 서비스를 제공해도 된다.",
+            correct: false,
+            fb: "타 기관과 시간을 중복하여 요양 서비스를 제공하는 것은 금지되어 있습니다."
+          }
+        ],
+        rule: "핵심: 타 기관 시간 중복 금지! 장기요양기관 포함 월 160시간 이상 시 가족요양 금지"
+      },
+      {
+        cat: "원칙 6 · 해외여행 출·입국 전후 3시간 금지",
+        sitLabel: "✈️ 해외여행 일정 관리",
+        title: "해외여행 갈 때, 출국·입국 당일 요양 서비스는 언제부터 안 될까요?",
+        sit: "해외여행을 계획 중입니다(또는 수급자가 해외여행을 갑니다). 출국·입국 날짜에 센터 알림과 서비스 제한 시간 기준은?",
+        options: [
+          {
+            text: "센터에 출국·입국 시간을 미리 보내고, 출국 및 입국 시간 전·후 3시간 이내와 해외여행 기간 동안 서비스를 제공하지 않는다.",
+            correct: true,
+            fb: "정답이에요! 해외여행 시에는 반드시 센터에 출·입국 시간을 알리고, 출국·입국 시간 전후 3시간 이내 및 해외여행 전체 기간 동안 서비스를 제공하면 안 됩니다."
+          },
+          {
+            text: "비행기 타기 1시간 전까지는 국내에 있으니 출국 1시간 전까지 서비스를 제공하고 공항으로 가면 된다.",
+            correct: false,
+            fb: "금지입니다! 출국 시간과 입국 시간 전·후 3시간 이내는 서비스 제공이 금지되어 있습니다."
+          },
+          {
+            text: "센터에 출·입국 시간을 말할 필요 없이 입국해서 집에 도착하자마자(1시간 뒤) 바로 태그를 찍어도 된다.",
+            correct: false,
+            fb: "해외여행 시 센터에 출국·입국 시간을 꼭 보내야 하며, 입국 후 3시간 이내에도 서비스 제공이 금지됩니다."
+          }
+        ],
+        rule: "핵심: 해외여행 시 센터에 출·입국 시간 알리기 & 전·후 3시간 이내 서비스 금지"
+      },
+      {
+        cat: "원칙 7 · 하루 2회 이상 방문 시 2시간 초과 간격",
+        sitLabel: "🕗 하루 2회 방문 일정",
+        title: "오전 8시~11시(3시간) 근무 후 퇴근! 오후 재방문은 몇 시부터 가능할까요?",
+        sit: "하루 2회 이상 서비스를 제공하는 날입니다. 오전에 8시부터 11시까지 3시간 서비스를 제공하고 퇴근했습니다.",
+        options: [
+          {
+            text: "하루 2회 이상 서비스 제공 시 2시간 초과로 방문 간격을 띄워야 하므로, 재방문하여 13시 이후에 서비스를 제공한다.",
+            correct: true,
+            fb: "정확해요! 11시 퇴근 후 2시간을 초과해 띄워야 하므로 반드시 13시 이후에 재방문하여 서비스를 시작해야 합니다."
+          },
+          {
+            text: "1시간만 쉬고 낮 12시 정각에 바로 재방문해도 하루 2회 방문으로 인정된다.",
+            correct: false,
+            fb: "1시간 간격은 안 돼요! 하루 2회 이상 서비스 제공 시에는 반드시 '2시간 초과'로 방문 간격을 띄워야 합니다."
+          },
+          {
+            text: "번거로우니 퇴근하지 않고 11시 10분부터 오후 서비스 태그를 곧바로 이어서 찍는다.",
+            correct: false,
+            fb: "연속 제공이 아니라 퇴근 후 2시간 초과 간격을 띄워 재방문해야 규정에 맞습니다."
+          }
+        ],
+        rule: "핵심: 하루 2회 이상 제공 시 2시간 초과 방문 간격 띄우기! (예: 11시 종료 → 13시 이후)"
+      },
+      {
+        cat: "원칙 8 · 연장·휴일·시간변경 시 특이사항 기록",
+        sitLabel: "📝 특이사항 사유 작성법",
+        title: "연장 근무, 일요일/공휴일 근무, 평소와 다른 시간에 방문한 날! 기록은?",
+        sit: "수급자가 보호자와 오전에 병원에 가셔서 평소와 다르게 오후에 방문했거나, 일요일·공휴일 근무 및 연장 근무를 하게 되었습니다.",
+        options: [
+          {
+            text: "연장·휴일·시간 변경이 발생한 구체적 사유와 함께, 수급자의 동의 및 요청 내용을 특이사항에 정확히 적는다.",
+            correct: true,
+            fb: "최고예요! '보호자 부재로 점심 식사 도움 위해 요청에 의해 연장 제공함', '오전 병원 진료로 오후에 제공함', '개인 병원 진료로 수급자 설명·동의 후 시간 변경함'처럼 구체적으로 적어야 합니다."
+          },
+          {
+            text: "시간만 맞추면 되니까 특이사항 칸에는 늘 적던 대로 '특이사항 없음'이라고 적어 제출한다.",
+            correct: false,
+            fb: "연장, 일요일·공휴일, 평소와 다른 시간 변경 시에는 반드시 특이사항에 사유와 수급자 동의·요청 내용을 적어야 합니다."
+          },
+          {
+            text: "어르신이 요청한 일이니 사유는 안 적고 '시간 변경함'이라고 네 글자만 적는다.",
+            correct: false,
+            fb: "누가 왜 변경·연장·휴일 근무를 했는지, 수급자의 설명·동의 및 요청 내용이 드러나게 사유를 적어야 합니다."
+          }
+        ],
+        rule: "핵심: 연장·휴일·시간 변경 시 특이사항에 구체적 사유 + 수급자 동의·요청 내용 기록!"
+      },
+      {
+        cat: "원칙 9 · 자동전송 & 미전송 시 수기 기록지 제출",
+        sitLabel: "📱 전송 및 수기 기록지 규정",
+        title: "휴대폰 자동전송이 안 돼서(미전송) 수기 제공기록지를 써야 할 때!",
+        sit: "평소엔 사전 일정 등록과 휴대폰 자동전송을 지키지만, 오늘은 오류로 미전송 사유가 발생해 수기 제공기록지를 작성해야 합니다.",
+        options: [
+          {
+            text: "실제 서비스 제공 시간으로 수기 기록지를 작성해 하단에 미전송 사유를 적고, 수급자의 직접 서명을 받아 당일 퇴근 시간에 사진 전송한다.",
+            correct: true,
+            fb: "완벽합니다! 전월 사전 일정 계획·자동전송을 지키되, 미전송 시에는 실제 제공 시간 기록 + 하단 미전송 사유 기재 + 수급자 직접 서명 + 당일 퇴근 시간 작성 및 사진 전송이 원칙입니다."
+          },
+          {
+            text: "미전송 사유는 굳이 적지 않고, 수급자 서명은 내가 대신 적어서 다음 주에 센터에 제출한다.",
+            correct: false,
+            fb: "대리 서명은 절대 금지! 반드시 수급자 직접 서명을 받고, 하단에 미전송 사유를 적어 당일 퇴근 시간에 사진 전송해야 합니다."
+          },
+          {
+            text: "수기 기록지는 월말에 한꺼번에 몰아서 적고, 시간도 예정된 일정표 시간 그대로 베껴 적는다.",
+            correct: false,
+            fb: "일정표 시간이 아닌 '실제 서비스 제공 시간'으로 당일 퇴근 시간에 작성해 사진 전송해야 합니다."
+          }
+        ],
+        rule: "핵심: 미전송 시 실제 시간 작성 + 하단 사유 기재 + 수급자 직접 서명 + 당일 퇴근 시 사진 전송"
+      },
+      {
+        cat: "원칙 10 · 실수 즉시 보고 & 품위·윤리지침",
+        sitLabel: "🤝 요양보호사의 자세와 책임",
+        title: "의도치 않은 실수·착오가 생겼을 때와 평소 지켜야 할 전문가의 자세는?",
+        sit: "돌봄 제공 중 의도치 않은 실수나 착오가 발생했습니다. 이때의 대처와 평소 요양보호사로서 지켜야 할 태도는 무엇일까요?",
+        options: [
+          {
+            text: "실수·착오를 숨기지 않고 센터에 즉시 보고해 정정하며, 전문적 관계 유지·차별 금지·개인정보 보호 등 윤리지침 준수와 의무·보수교육 이수를 실천한다.",
+            correct: true,
+            fb: "100점입니다! 실수는 즉시 보고·정정하고, 성실한 업무 수행·지식 습득·상호 협력·차별 금지·개인정보 보호 및 지침·의무·보수교육 이수로 나를 보호하고 수급자 권리를 지킵니다!"
+          },
+          {
+            text: "작은 착오는 혼날 수 있으니 센터에 보고하지 않고 조용히 넘어가며, 교육은 바쁘니 미뤄둔다.",
+            correct: false,
+            fb: "의도치 않은 실수나 착오는 숨기지 말고 센터에 즉시 보고해 바로잡아야 나와 수급자 모두를 보호할 수 있습니다."
+          },
+          {
+            text: "수급자와 가족처럼 너무 친해져서 사적인 부탁이나 개인정보를 주변 지인들과 편하게 공유한다.",
+            correct: false,
+            fb: "수급자와 전문적인 관계를 유지하고 개인정보 보호 및 요양보호사 윤리지침을 철저히 지켜야 합니다."
+          }
+        ],
+        rule: "핵심: 실수·착오 시 센터 즉시 보고 및 정정! 윤리지침 준수와 교육 이수로 품위·전문성 유지"
+      }
+    ];
+
+    let idx = 0;
+    let score = 0;
+    let correctCount = 0;
+    let combo = 0;
+    let maxCombo = 0;
+    let soundOn = true;
+    let historyLog = [];
+    let answered = false;
+
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    function playTone(type) {
+      if (!soundOn) return;
+      ensureAudio();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      const playNote = (freq, start, dur, wave = "sine", vol = 0.14) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = wave;
+        osc.frequency.setValueAtTime(freq, now + start);
+        gain.gain.setValueAtTime(vol, now + start);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + start);
+        osc.stop(now + start + dur);
+      };
+
+      if (type === "good") {
+        playNote(523.25, 0, 0.12, "triangle", 0.16);
+        playNote(659.25, 0.09, 0.14, "triangle", 0.16);
+        playNote(783.99, 0.18, 0.22, "triangle", 0.16);
+      } else if (type === "bad") {
+        playNote(240, 0, 0.16, "sawtooth", 0.08);
+        playNote(180, 0.14, 0.22, "sawtooth", 0.08);
+      } else if (type === "fanfare") {
+        [523, 659, 784, 1046].forEach((f, i) => playNote(f, i * 0.1, 0.28, "triangle", 0.16));
+      }
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById("sound-toggle").textContent = soundOn ? "🔊 소리 켜짐" : "🔇 소리 꺼짐";
+    }
+
+    function setNaraMood(mood, text) {
+      const box = document.getElementById("nara-box");
+      const eNorm = document.getElementById("eyes-normal");
+      const eHap = document.getElementById("eyes-happy");
+      const eOops = document.getElementById("eyes-oops");
+      const mouth = document.getElementById("mouth-path");
+
+      box.classList.remove("happy", "oops");
+      eNorm.classList.add("hidden");
+      eHap.classList.add("hidden");
+      eOops.classList.add("hidden");
+
+      if (mood === "happy") {
+        box.classList.add("happy");
+        eHap.classList.remove("hidden");
+        mouth.setAttribute("d", "M34 45 Q40 52 46 45");
+      } else if (mood === "oops") {
+        box.classList.add("oops");
+        eOops.classList.remove("hidden");
+        mouth.setAttribute("d", "M35 49 Q40 44 45 49");
+      } else {
+        eNorm.classList.remove("hidden");
+        mouth.setAttribute("d", "M36 46 Q40 50 44 46");
+      }
+      document.getElementById("nara-speech").innerHTML = text;
+    }
+
+    function startGame() {
+      ensureAudio();
+      idx = 0;
+      score = 0;
+      correctCount = 0;
+      combo = 0;
+      maxCombo = 0;
+      historyLog = [];
+      stopConfetti();
+
+      document.getElementById("start-screen").classList.add("hidden");
+      document.getElementById("result-screen").classList.add("hidden");
+      document.getElementById("hud-area").classList.remove("hidden");
+      document.getElementById("game-screen").classList.remove("hidden");
+
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      answered = false;
+      const c = cases[idx];
+
+      document.getElementById("hud-step").textContent = `${idx + 1} / ${cases.length}`;
+      document.getElementById("hud-score").textContent = `${score}점`;
+      const acc = idx === 0 ? 100 : Math.round((correctCount / idx) * 100);
+      document.getElementById("hud-acc").textContent = `정답률 ${acc}%`;
+      document.getElementById("progress-fill").style.width = `${(idx / cases.length) * 100}%`;
+
+      const comboBadge = document.getElementById("hud-combo");
+      if (combo >= 2) {
+        comboBadge.classList.remove("hidden");
+        comboBadge.textContent = `🔥 ${combo}연속!`;
+      } else {
+        comboBadge.classList.add("hidden");
+      }
+
+      setNaraMood("normal", `<strong>${idx + 1}번째 미션!</strong><br />나라주간보호센터 지침을 떠올리며 가장 올바른 선택을 골라보세요.`);
+
+      document.getElementById("q-cat").textContent = c.cat;
+      document.getElementById("q-title").textContent = c.title;
+      document.getElementById("q-sit-label").textContent = c.sitLabel;
+      document.getElementById("q-sit-text").textContent = c.sit;
+
+      const fb = document.getElementById("q-feedback");
+      fb.style.display = "none";
+      fb.className = "feedback-card";
+      document.getElementById("q-next-btn").classList.add("hidden");
+
+      const optWrap = document.getElementById("q-options");
+      optWrap.innerHTML = "";
+      const shuffled = [...c.options].sort(() => Math.random() - 0.5);
+
+      shuffled.forEach((opt, i) => {
+        const btn = document.createElement("button");
+        btn.className = "opt-btn";
+        btn.innerHTML = `<span class="opt-num">${i + 1}</span><span>${opt.text}</span>`;
+        btn.onclick = () => selectOption(btn, opt, shuffled, c);
+        optWrap.appendChild(btn);
+      });
+    }
+
+    function selectOption(clickedBtn, chosenOpt, shuffledList, currentCase) {
+      if (answered) return;
+      answered = true;
+
+      const btns = document.querySelectorAll(".opt-btn");
+      btns.forEach((b, i) => {
+        b.disabled = true;
+        if (shuffledList[i].correct) {
+          b.classList.add("correct");
+        }
+      });
+
+      const fb = document.getElementById("q-feedback");
+      fb.style.display = "block";
+
+      if (chosenOpt.correct) {
+        playTone("good");
+        score += 10;
+        correctCount++;
+        combo++;
+        if (combo > maxCombo) maxCombo = combo;
+        fb.classList.add("good");
+        fb.innerHTML = `<strong>💖 정확해요! (+10점)</strong><br>${chosenOpt.fb}<br><span class="rule-pill">📌 ${currentCase.rule}</span>`;
+        setNaraMood("happy", combo >= 3
+          ? `와우, <strong>${combo}연속 정답</strong>! 나를 보호하고 어르신을 지키는 진정한 전문가시네요! ✨`
+          : `딱 맞았어요! 역시 <strong>나라주간보호센터</strong>의 자랑스러운 요양보호사예요! 😊`);
+      } else {
+        playTone("bad");
+        combo = 0;
+        clickedBtn.classList.add("wrong");
+        fb.classList.add("bad");
+        fb.innerHTML = `<strong>💡 아쉽지만 다시 꼭 기억해요!</strong><br>${chosenOpt.fb}<br><span class="rule-pill">📌 ${currentCase.rule}</span>`;
+        setNaraMood("oops", `앗, 규정에 어긋날 수 있어요! <strong>초록색 정답 문장</strong>을 수첩에 꼭 담아두자고요!`);
+      }
+
+      historyLog.push({
+        num: idx + 1,
+        ok: chosenOpt.correct,
+        rule: currentCase.rule
+      });
+
+      document.getElementById("hud-score").textContent = `${score}점`;
+      const acc = Math.round((correctCount / (idx + 1)) * 100);
+      document.getElementById("hud-acc").textContent = `정답률 ${acc}%`;
+
+      const nextBtn = document.getElementById("q-next-btn");
+      nextBtn.classList.remove("hidden");
+      nextBtn.textContent = idx === cases.length - 1 ? "최종 수첩 결과 확인하기 🏆" : "다음 상황으로 ▶";
+    }
+
+    function nextQuestion() {
+      idx++;
+      if (idx < cases.length) {
+        loadQuestion();
+      } else {
+        showResult();
+      }
+    }
+
+    function showResult() {
+      document.getElementById("progress-fill").style.width = "100%";
+      document.getElementById("game-screen").classList.add("hidden");
+      document.getElementById("hud-area").classList.add("hidden");
+      document.getElementById("result-screen").classList.remove("hidden");
+
+      let grade = "B";
+      let headline = "성실하게 잘 해내셨어요!";
+      let comment = "몇 가지만 살짝 복습하시면 현장에서 완벽한 적정 서비스를 제공하실 수 있어요!";
+
+      if (score === 100) {
+        grade = "S";
+        headline = "완벽한 적정 돌봄 & 기록 마스터!";
+        comment = "10가지 모두 100점 만점! 나를 보호하고 수급자의 권리를 보장하는 최고의 요양보호사임을 멋지게 확인하셨습니다!";
+        playTone("fanfare");
+        launchConfetti();
+        setNaraMood("happy", "<strong>100점 만점 S등급!</strong> 장기요양 발전을 이끄는 최고의 요양보호사예요! 🎉💖");
+      } else if (score >= 80) {
+        grade = "A";
+        headline = "믿음직한 나라주간보호센터 에이스!";
+        comment = "핵심 규정을 대부분 정확히 알고 계시네요! 아래 요약 수첩에서 놓친 부분만 한 번 더 챙겨보세요.";
+        playTone("fanfare");
+        launchConfetti();
+        setNaraMood("happy", "멋진 <strong>A등급</strong>이에요! 현장에서 이미 충분히 잘 해내고 계시군요! 👏");
+      } else {
+        setNaraMood("normal", "수고 많으셨어요! 아래 <strong>10대 핵심 지침 요약</strong>을 보며 한 번 더 도전해 볼까요? 💪");
+      }
+
+      document.getElementById("r-grade").textContent = grade;
+      document.getElementById("r-headline").textContent = headline;
+      document.getElementById("r-comment").textContent = comment;
+      document.getElementById("r-score").textContent = `${score}점`;
+      document.getElementById("r-correct").textContent = `${correctCount} / ${cases.length}`;
+      document.getElementById("r-streak").textContent = `${maxCombo}연속`;
+
+      const nbList = document.getElementById("notebook-list");
+      nbList.innerHTML = "";
+      historyLog.forEach((item) => {
+        const div = document.createElement("div");
+        div.className = `nb-item ${item.ok ? "ok" : "miss"}`;
+        div.innerHTML = `<strong>${item.ok ? "✅" : "🔸"} ${item.num}번.</strong> ${item.rule.replace("핵심: ", "")}`;
+        nbList.appendChild(div);
+      });
+    }
+
+    let confettiAnim = null;
+    function launchConfetti() {
+      const c = document.getElementById("confetti-canvas");
+      const cx = c.getContext("2d");
+      c.width = window.innerWidth;
+      c.height = window.innerHeight;
+      const pieces = Array.from({ length: 70 }, () => ({
+        x: Math.random() * c.width,
+        y: Math.random() * -c.height,
+        w: 6 + Math.random() * 6,
+        h: 4 + Math.random() * 5,
+        vy: 2 + Math.random() * 3,
+        vx: (Math.random() - 0.5) * 2,
+        rot: Math.random() * 360,
+        col: ["#0d9488", "#f472b6", "#facc15", "#38bdf8", "#4ade80"][Math.floor(Math.random() * 5)]
+      }));
+
+      let frames = 0;
+      function frame() {
+        cx.clearRect(0, 0, c.width, c.height);
+        pieces.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += 4;
+          cx.save();
+          cx.translate(p.x, p.y);
+          cx.rotate((p.rot * Math.PI) / 180);
+          cx.fillStyle = p.col;
+          cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          cx.restore();
+        });
+        frames++;
+        if (frames < 180) {
+          confettiAnim = requestAnimationFrame(frame);
+        } else {
+          cx.clearRect(0, 0, c.width, c.height);
+        }
+      }
+      frame();
+    }
+
+    function stopConfetti() {
+      if (confettiAnim) cancelAnimationFrame(confettiAnim);
+      const c = document.getElementById("confetti-canvas");
+      c.getContext("2d").clearRect(0, 0, c.width, c.height);
+    }
+  </script>
+</body>
+</html>
