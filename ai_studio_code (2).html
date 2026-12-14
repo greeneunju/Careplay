@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>나라 요양보호사 3D (모바일/PC 통합)</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0f172a;
+      overscroll-behavior: none;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .panel {
+      background: rgba(15, 23, 42, 0.84);
+      backdrop-filter: blur(8px);
+      color: #f8fafc;
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      border-radius: 14px;
+      padding: 10px 14px;
+      pointer-events: auto;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .status-panel {
+      min-width: 210px;
+      flex: 1;
+      max-width: 260px;
+    }
+
+    .game-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #5eead4;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .score-pill {
+      background: rgba(253, 224, 71, 0.18);
+      color: #fde047;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .mini-bars {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      margin-bottom: 3px;
+      color: #e2e8f0;
+    }
+
+    .bar-bg {
+      width: 100%;
+      height: 6px;
+      background: #334155;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      transition: width 0.35s ease;
+    }
+
+    .checklist-panel {
+      width: 270px;
+      max-width: 100%;
+    }
+
+    .checklist-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: #fde047;
+    }
+
+    .toggle-badge {
+      background: rgba(255, 255, 255, 0.14);
+      color: #f8fafc;
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-left: 6px;
+    }
+
+    .current-mission-banner {
+      margin-top: 6px;
+      font-size: 0.8rem;
+      color: #5eead4;
+      font-weight: 700;
+      background: rgba(20, 184, 166, 0.2);
+      padding: 5px 8px;
+      border-radius: 8px;
+      border-left: 3px solid #2dd4bf;
+    }
+
+    .checklist-body {
+      margin-top: 8px;
+    }
+
+    .cl-item {
+      font-size: 0.78rem;
+      padding: 5px 7px;
+      border-radius: 7px;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      color: #cbd5e1;
+      border-left: 3px solid transparent;
+    }
+
+    .cl-item.active {
+      background: rgba(20, 184, 166, 0.28);
+      color: #ffffff;
+      font-weight: 700;
+      border-left-color: #2dd4bf;
+    }
+
+    .cl-item.done {
+      text-decoration: line-through;
+      color: #86efac;
+      opacity: 0.8;
+    }
+
+    .cl-item.failed {
+      color: #fca5a5;
+      border-left-color: #ef4444;
+    }
+
+    .bottom-bar {
+      display: flex;
+      justify-content: center;
+      padding-bottom: 6px;
+    }
+
+    .hint-pill {
+      background: rgba(15, 23, 42, 0.75);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 7px 14px;
+      border-radius: 99px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-align: center;
+      backdrop-filter: blur(6px);
+    }
+
+    #toast-msg {
+      position: fixed;
+      top: 118px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.94);
+      color: #fde047;
+      border: 1.5px solid #fde047;
+      padding: 8px 16px;
+      border-radius: 99px;
+      font-weight: 700;
+      font-size: 0.84rem;
+      z-index: 50;
+      display: none;
+      max-width: 90%;
+      text-align: center;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 14px;
+      z-index: 100;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: #ffffff;
+      color: #1e293b;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      border: 3.5px solid #0f766e;
+    }
+
+    .modal-tag {
+      display: inline-block;
+      background: #ccfbf1;
+      color: #0f766e;
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+    }
+
+    .modal-title {
+      font-size: 1.18rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+      line-height: 1.35;
+    }
+
+    .modal-desc {
+      font-size: 0.92rem;
+      color: #334155;
+      margin-bottom: 12px;
+      line-height: 1.55;
+    }
+
+    .npc-quote {
+      background: #f1f5f9;
+      border-left: 4px solid #0f766e;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-style: italic;
+      margin-bottom: 14px;
+      color: #475569;
+    }
+
+    .choice-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-bottom: 14px;
+    }
+
+    .choice-btn {
+      text-align: left;
+      padding: 13px 14px;
+      min-height: 48px;
+      border-radius: 12px;
+      border: 2px solid #cbd5e1;
+      background: #f8fafc;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #1e293b;
+      cursor: pointer;
+      line-height: 1.45;
+      transition: all 0.15s;
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      border-color: #0f766e;
+      background: #f0fdfa;
+    }
+
+    .choice-btn.correct {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #14532d;
+    }
+
+    .choice-btn.wrong {
+      background: #fee2e2;
+      border-color: #dc2626;
+      color: #7f1d1d;
+    }
+
+    .feedback-box {
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      margin-bottom: 14px;
+      display: none;
+      line-height: 1.5;
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 14px;
+      min-height: 48px;
+      background: #0f766e;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .primary-btn:hover {
+      background: #115e59;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 640px) {
+      .top-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+      }
+      .status-panel {
+        max-width: none;
+      }
+      .checklist-panel {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <div class="hud-layer">
+    <div class="top-bar">
+      <div class="panel status-panel">
+        <div class="game-title">
+          <span>🩺 나라 요양보호사 3D</span>
+          <span class="score-pill" id="hud-score">0 / 120점</span>
+        </div>
+        <div class="mini-bars">
+          <div>
+            <div class="stat-row"><span>안전도</span><span id="hud-safety">100%</span></div>
+            <div class="bar-bg"><div id="bar-safety" class="bar-fill" style="width:100%; background:#22c55e;"></div></div>
+          </div>
+          <div>
+            <div class="stat-row"><span>신뢰도</span><span id="hud-trust">100%</span></div>
+            <div class="bar-bg"><div id="bar-trust" class="bar-fill" style="width:100%; background:#38bdf8;"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel checklist-panel">
+        <div class="checklist-header" onclick="toggleChecklist()">
+          <span>📋 돌봄 체크리스트 (<span id="mission-progress">0/6</span>)</span>
+          <span class="toggle-badge" id="cl-toggle-text">펼치기 ▼</span>
+        </div>
+        <div class="current-mission-banner" id="current-mission-banner">▶ 시작 대기 중</div>
+        <div class="checklist-body hidden" id="checklist-body">
+          <div id="checklist-items"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <div class="hint-pill">
+        👆 <b>이동:</b> 가고 싶은 바닥 터치 (또는 방향키) &nbsp;|&nbsp; 🔄 <b>화면 회전:</b> 좌우 드래그
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-msg"></div>
+
+  <!-- 시작 모달 -->
+  <div id="start-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <span class="modal-tag">나라 요양보호사 3D 시뮬레이션</span>
+      <h2 class="modal-title">오늘도 따뜻한 돌봄: 나라의 건강한 하루</h2>
+      <p class="modal-desc">
+        나라 요양보호사와 함께 가고 싶은 바닥이나 <b>초록색 동그란 지점을 터치(클릭)</b>해 이동하세요!<br />
+        동그란 지점에 도착하면 <b>자동으로 질문 창</b>이 열리며, 올바른 요양보호 행동을 선택해 체크리스트를 완료할 수 있습니다.
+      </p>
+      <div class="npc-quote">
+        📱 <b>모바일 조작법:</b><br />
+        • <b>바닥 톡 터치:</b> 원하는 위치로 이동<br />
+        • <b>손가락 좌우 드래그:</b> 카메라 시점 회전<br />
+        💻 <b>PC에서는 방향키(↑↓←→) 이동도 지원합니다!</b>
+      </div>
+      <button class="primary-btn" onclick="startGame()">나라 요양보호사 출근하기 ▶</button>
+    </div>
+  </div>
+
+  <!-- 임무 선택 모달 -->
+  <div id="mission-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <span class="modal-tag" id="m-station-tag">구역 이름</span>
+      <h2 class="modal-title" id="m-title">미션 제목</h2>
+      <p class="modal-desc" id="m-desc">미션 설명</p>
+      <div class="npc-quote" id="m-quote">"어르신 말씀"</div>
+      <div class="choice-list" id="m-choices"></div>
+      <div class="feedback-box" id="m-feedback"></div>
+      <button class="primary-btn hidden" id="m-close-btn" onclick="closeMissionModal()">확인 및 계속하기</button>
+    </div>
+  </div>
+
+  <!-- 결과 모달 -->
+  <div id="result-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="text-align:center;">
+      <span class="modal-tag">근무 완료 평가</span>
+      <h2 class="modal-title" id="r-title" style="font-size:1.4rem;">수고하셨습니다!</h2>
+      <div style="font-size:2.8rem; font-weight:900; color:#0f766e; margin:8px 0;" id="r-grade">S등급</div>
+      <p class="modal-desc" id="r-desc"></p>
+      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:18px; background:#f8fafc; padding:12px; border-radius:12px;">
+        <div><div style="font-size:0.76rem; color:#64748b;">총점</div><div id="r-score" style="font-weight:800; color:#0f766e;">120점</div></div>
+        <div><div style="font-size:0.76rem; color:#64748b;">안전도</div><div id="r-safety" style="font-weight:800; color:#16a34a;">100%</div></div>
+        <div><div style="font-size:0.76rem; color:#64748b;">신뢰도</div><div id="r-trust" style="font-weight:800; color:#0284c7;">100%</div></div>
+      </div>
+      <button class="primary-btn" onclick="restartGame()">새로운 하루 시작하기 ↻</button>
+    </div>
+  </div>
+
+  <script>
+    const missions = [
+      {
+        id: "sink",
+        shortTitle: "1. 세면대: 손 위생 및 준비",
+        stationName: "세면대 (위생 구역)",
+        pos: { x: -6.5, z: -6.3 },
+        npcPos: { x: -3.2, z: -4.2, rot: 0.4 },
+        title: "방문 시작 전 손 위생 체크",
+        desc: "김영희 어르신 댁에 도착했습니다. 어르신을 뵙기 전 세면대에서 가장 먼저 해야 할 행동은 무엇일까요?",
+        quote: "어르신을 만지기 전 감염 예방은 기본 중의 기본입니다.",
+        choices: [
+          {
+            text: "흐르는 물과 비누로 30초 이상 꼼꼼히 손을 씻고 물기를 닦는다.",
+            correct: true,
+            feedback: "정확합니다! 돌봄 서비스 시작 전후 손 씻기는 감염 예방의 최우선 원칙입니다."
+          },
+          {
+            text: "시간을 아끼기 위해 손 씻기는 생략하고 일회용 장갑만 바로 착용한다.",
+            correct: false,
+            feedback: "위험합니다! 장갑을 끼더라도 전후 손 위생을 철저히 지켜야 교차 감염을 막을 수 있습니다."
+          },
+          {
+            text: "물만 살짝 묻혀 헹군 뒤 내 앞치마에 손을 대충 닦고 시작한다.",
+            correct: false,
+            feedback: "비누 없이 헹구고 옷에 닦으면 세균이 남아 어르신께 옮길 수 있습니다."
+          }
+        ]
+      },
+      {
+        id: "bed",
+        shortTitle: "2. 침대: 아침 인사 및 건강 확인",
+        stationName: "어르신 침대",
+        pos: { x: -3.9, z: -3.0 },
+        npcPos: { x: -5.3, z: -2.0, rot: 0.8 },
+        title: "아침 인사 및 컨디션 살피기",
+        desc: "침대 곁에 계신 김영희 어르신(82세, 오른쪽 편마비)께 다가왔습니다. 어떻게 시작해야 할까요?",
+        quote: "\"나라 선생님 오셨어요? 간밤에 잠을 좀 설쳐서 몸이 조금 뻐근하네요.\"",
+        choices: [
+          {
+            text: "밝게 인사하며 어르신의 안색, 표정, 수면 상태 및 혈압/컨디션을 여쭤본다.",
+            correct: true,
+            feedback: "훌륭합니다! 방문 시 대상자의 신체·정서적 상태 확인이 모든 돌봄에 우선합니다."
+          },
+          {
+            text: "어르신이 피곤해 보이시니 말 걸지 않고 조용히 거실 청소부터 시작한다.",
+            correct: false,
+            feedback: "아쉽습니다! 가사 지원보다 어르신의 건강 이상 유무 확인이 먼저입니다."
+          },
+          {
+            text: "창문을 모두 열어 찬 바람을 강하게 쐬게 하여 어르신의 잠을 확 깨운다.",
+            correct: false,
+            feedback: "고령 어르신에게 찬 바람이 직접 닿으면 혈압 상승 및 저체온 위험이 있습니다."
+          }
+        ]
+      },
+      {
+        id: "wheelchair",
+        shortTitle: "3. 휠체어: 편마비 이동 돕기",
+        stationName: "휠체어 구역",
+        pos: { x: -1.2, z: -2.8 },
+        npcPos: { x: -2.5, z: -4.2, rot: 0.5 },
+        title: "편마비 어르신 휠체어 이동",
+        desc: "오른쪽 편마비가 있는 어르신을 휠체어로 옮겨 거실 식탁으로 모시려 합니다. 올바른 절차는?",
+        quote: "\"거실에 나가서 따뜻한 차랑 밥 좀 먹고 싶어요. 넘어지지 않게 조심해줘요.\"",
+        choices: [
+          {
+            text: "건강한 쪽(왼쪽)에 휠체어를 30~45도로 두고, 잠금장치 잠금 및 발받침대를 올린 뒤 옮긴다.",
+            correct: true,
+            feedback: "완벽합니다! 건강한 쪽으로 지지하고 바퀴 잠금과 발받침대 정리를 해야 낙상을 막습니다."
+          },
+          {
+            text: "동선을 줄이기 위해 마비된 쪽(오른쪽)에 휠체어를 바짝 붙이고 발받침대를 내린 채 옮긴다.",
+            correct: false,
+            feedback: "매우 위험합니다! 마비된 쪽으로 이동하거나 발받침대가 내려가 있으면 크게 넘어질 수 있습니다."
+          },
+          {
+            text: "잠깐 앉히는 것이므로 브레이크는 잠그지 않고 내 발로 바퀴만 대충 막은 채 일으킨다.",
+            correct: false,
+            feedback: "휠체어 잠금장치 미작동은 요양 현장 낙상 사고의 가장 큰 원인입니다."
+          }
+        ]
+      },
+      {
+        id: "table",
+        shortTitle: "4. 식탁: 연하곤란 식사 돕기",
+        stationName: "거실 식탁",
+        pos: { x: 3.4, z: -2.0 },
+        npcPos: { x: 4.9, z: -3.8, rot: -0.4 },
+        title: "안전한 점심 식사 돕기",
+        desc: "식탁에 앉으신 어르신은 요즘 사레가 자주 걸리십니다. 식사를 어떻게 도와드릴까요?",
+        quote: "\"목에 걸릴까 봐 조금 걱정이 되네... 물도 한 모금만 줘요.\"",
+        choices: [
+          {
+            text: "상체를 세우고 턱을 살짝 당긴 자세에서, 건강한 쪽(왼쪽) 입안으로 조금씩 넣어드린다.",
+            correct: true,
+            feedback: "정답입니다! 턱을 당기면 기도가 보호되며, 건강한 쪽으로 식사해야 음식이 고이지 않습니다."
+          },
+          {
+            text: "편하게 드시도록 의자를 뒤로 젖혀 눕힌 뒤 마비된 쪽(오른쪽) 볼 안쪽으로 넣어드린다.",
+            correct: false,
+            feedback: "절대 금기! 누운 자세와 마비된 쪽 식사는 흡인성 폐렴과 질식을 유발합니다."
+          },
+          {
+            text: "음식이 식기 전에 빨리 드시도록 입안 음식을 삼키기 전에 다음 숟가락을 바로 드린다.",
+            correct: false,
+            feedback: "반드시 입안의 음식물을 완전히 삼킨 것을 확인한 후 다음 숟가락을 드려야 합니다."
+          }
+        ]
+      },
+      {
+        id: "hygiene",
+        shortTitle: "5. 위생실: 기저귀/배설 돌봄",
+        stationName: "위생 관리 공간",
+        pos: { x: 5.5, z: 4.8 },
+        npcPos: { x: 6.7, z: 6.4, rot: -2.2 },
+        title: "존엄성을 지키는 배설 요양",
+        desc: "오후 휴식 중 어르신의 기저귀 교환이 필요해졌습니다. 올바른 돌봄 방법은?",
+        quote: "\"미안해서 어쩌나... 또 실수를 해버렸네.\"",
+        choices: [
+          {
+            text: "커튼과 문을 닫아 사생활을 보호하고, 장갑 착용 후 앞에서 뒤로 닦아 완전히 말린다.",
+            correct: true,
+            feedback: "최고입니다! 프라이버시 보호, 앞에서 뒤(요도→항문) 세척, 물기 건조로 감염과 욕창을 예방합니다."
+          },
+          {
+            text: "한 번에 깨끗이 닦기 위해 뒤(항문)에서 앞(요도)으로 닦고 젖은 채 바로 새 기저귀를 채운다.",
+            correct: false,
+            feedback: "위험합니다! 뒤에서 앞으로 닦으면 요로감염이, 물기가 남으면 피부 짓무름과 욕창이 생깁니다."
+          },
+          {
+            text: "어차피 단둘이 있으니 시간을 아끼려 문과 커튼을 열어둔 채 빠르게 갈아드린다.",
+            correct: false,
+            feedback: "대상자가 수치심을 느끼지 않도록 언제나 프라이버시와 존엄성을 지켜드려야 합니다."
+          }
+        ]
+      },
+      {
+        id: "door",
+        shortTitle: "6. 현관문: 석양증후군 대처",
+        stationName: "현관문 (출입구)",
+        pos: { x: 0.0, z: 7.0 },
+        npcPos: { x: 1.5, z: 7.4, rot: -1.4 },
+        title: "해질녘 치매 어르신 안심시키기",
+        desc: "창밖으로 노을이 지자 어르신이 갑자기 불안해하며 현관문으로 나가려 하십니다.",
+        quote: "\"내 집에 가야 해! 왜 날 여기에 가둬두는 거야? 빨리 문 열어줘요!\"",
+        choices: [
+          {
+            text: "\"집에 가고 싶으셔서 답답하셨군요\"라며 감정에 공감하고, 좋아하는 노래나 차로 관심을 돌린다.",
+            correct: true,
+            feedback: "완벽한 대처입니다! 감정을 수용·공감하고 자연스럽게 주의를 전환하면 불안이 가라앉습니다."
+          },
+          {
+            text: "\"여기가 어르신 집이잖아요! 왜 자꾸 딴소리세요\"라며 사실대로 따져 설득한다.",
+            correct: false,
+            feedback: "치매 어르신과 논리적으로 다투거나 부정하면 불안감과 공격성만 더욱 커집니다."
+          },
+          {
+            text: "나가지 못하도록 어르신의 양팔을 강하게 붙잡아 의자에 억지로 앉힌다.",
+            correct: false,
+            feedback: "신체적 구속과 강압적 제지는 노인 학대에 해당하며 부상 위험이 큽니다."
+          }
+        ]
+      }
+    ];
+
+    let currentMissionIdx = 0;
+    let missionResults = [];
+    let safety = 100;
+    let trust = 100;
+    let score = 0;
+    let isPlaying = false;
+    let isModalOpen = true;
+    let isChecklistExpanded = window.innerWidth > 640;
+
+    const canvas = document.getElementById("game-canvas");
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x87ceeb);
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+    scene.add(ambientLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfffbeb, 0.85);
+    sunLight.position.set(10, 16, 8);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 1024;
+    sunLight.shadow.mapSize.height = 1024;
+    sunLight.shadow.camera.near = 1;
+    sunLight.shadow.camera.far = 40;
+    sunLight.shadow.camera.left = -12;
+    sunLight.shadow.camera.right = 12;
+    sunLight.shadow.camera.top = 12;
+    sunLight.shadow.camera.bottom = -12;
+    scene.add(sunLight);
+
+    function makeBlockTex(baseHex, accentHex, pattern = "noise") {
+      const c = document.createElement("canvas");
+      c.width = 16;
+      c.height = 16;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 16, 16);
+
+      ctx.fillStyle = accentHex;
+      if (pattern === "planks") {
+        ctx.fillRect(0, 3, 16, 1);
+        ctx.fillRect(0, 7, 16, 1);
+        ctx.fillRect(0, 11, 16, 1);
+        ctx.fillRect(0, 15, 16, 1);
+        ctx.fillRect(7, 0, 1, 4);
+        ctx.fillRect(13, 4, 1, 4);
+        ctx.fillRect(4, 8, 1, 4);
+        ctx.fillRect(10, 12, 1, 4);
+      } else if (pattern === "tile") {
+        ctx.strokeStyle = accentHex;
+        ctx.strokeRect(0.5, 0.5, 7, 7);
+        ctx.strokeRect(8.5, 8.5, 7, 7);
+        ctx.fillRect(8, 0, 8, 8);
+        ctx.fillRect(0, 8, 8, 8);
+      } else {
+        for (let i = 0; i < 28; i++) {
+          ctx.fillRect(Math.floor(Math.random() * 16), Math.floor(Math.random() * 16), 1, 1);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      return tex;
+    }
+
+    function makeFaceTex(skinHex, eyeHex, hairHex, isElderly = false) {
+      const c = document.createElement("canvas");
+      c.width = 16;
+      c.height = 16;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = skinHex;
+      ctx.fillRect(0, 0, 16, 16);
+      ctx.fillStyle = hairHex;
+      ctx.fillRect(0, 0, 16, 4);
+      ctx.fillRect(0, 4, 2, 2);
+      ctx.fillRect(14, 4, 2, 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(3, 7, 3, 2);
+      ctx.fillRect(10, 7, 3, 2);
+      ctx.fillStyle = eyeHex;
+      ctx.fillRect(4, 7, 2, 2);
+      ctx.fillRect(10, 7, 2, 2);
+      if (isElderly) {
+        ctx.strokeStyle = "#475569";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(2.5, 6.5, 4, 3);
+        ctx.strokeRect(9.5, 6.5, 4, 3);
+        ctx.fillStyle = "#475569";
+        ctx.fillRect(6, 7, 4, 1);
+      }
+      ctx.fillStyle = "#be123c";
+      ctx.fillRect(6, 12, 4, 1);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      return tex;
+    }
+
+    const colliders = [];
+    function addBox(w, h, d, x, y, z, mat, isCollider = false, parent = scene) {
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
+      if (isCollider) {
+        colliders.push({
+          minX: x - w / 2,
+          maxX: x + w / 2,
+          minZ: z - d / 2,
+          maxZ: z + d / 2
+        });
+      }
+      return mesh;
+    }
+
+    const floorTex = makeBlockTex("#deb887", "#b8864d", "planks");
+    floorTex.wrapS = THREE.RepeatWrapping;
+    floorTex.wrapT = THREE.RepeatWrapping;
+    floorTex.repeat.set(8, 8);
+
+    const wallTex = makeBlockTex("#f1f5f9", "#e2e8f0", "noise");
+    wallTex.wrapS = THREE.RepeatWrapping;
+    wallTex.wrapT = THREE.RepeatWrapping;
+    wallTex.repeat.set(6, 2);
+
+    const tileTex = makeBlockTex("#e0f2fe", "#bae6fd", "tile");
+    tileTex.wrapS = THREE.RepeatWrapping;
+    tileTex.wrapT = THREE.RepeatWrapping;
+    tileTex.repeat.set(3, 3);
+
+    const matFloor = new THREE.MeshLambertMaterial({ map: floorTex });
+    const matWall = new THREE.MeshLambertMaterial({ map: wallTex });
+    const matWood = new THREE.MeshLambertMaterial({ color: 0x8b5a2b });
+    const matDarkWood = new THREE.MeshLambertMaterial({ color: 0x5c3a21 });
+    const matTile = new THREE.MeshLambertMaterial({ map: tileTex });
+    const matWhite = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    const matTeal = new THREE.MeshLambertMaterial({ color: 0x0d9488 });
+    const matBlue = new THREE.MeshLambertMaterial({ color: 0x38bdf8 });
+    const matMetal = new THREE.MeshLambertMaterial({ color: 0x64748b });
+    const matWheel = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+
+    addBox(18, 0.4, 18, 0, -0.2, 0, matFloor, false);
+    addBox(5, 0.05, 5, 5.5, 0.02, 5.5, matTile, false);
+    addBox(40, 0.2, 40, 0, -0.35, 0, new THREE.MeshLambertMaterial({ color: 0x4ade80 }), false);
+
+    addBox(6, 4.2, 0.5, -6, 2.1, -9, matWall, false);
+    addBox(6, 4.2, 0.5, 6, 2.1, -9, matWall, false);
+    addBox(6, 1.2, 0.5, 0, 0.6, -9, matWall, false);
+    addBox(6, 1.0, 0.5, 0, 3.7, -9, matWall, false);
+    addBox(6, 0.12, 0.6, 0, 1.2, -9, matDarkWood, false);
+    addBox(6, 0.12, 0.6, 0, 3.2, -9, matDarkWood, false);
+
+    addBox(0.5, 4.2, 18, -9, 2.1, 0, matWall, false);
+    addBox(0.5, 4.2, 18, 9, 2.1, 0, matWall, false);
+    addBox(7.5, 4.2, 0.5, -5.25, 2.1, 9, matWall, false);
+    addBox(7.5, 4.2, 0.5, 5.25, 2.1, 9, matWall, false);
+    addBox(3, 1.1, 0.5, 0, 3.65, 9, matWall, false);
+
+    addBox(2.2, 1.1, 1.2, -6.5, 0.55, -8.1, matWhite, true);
+    addBox(1.4, 0.2, 0.8, -6.5, 1.15, -8.1, matBlue, false);
+    addBox(0.2, 0.5, 0.2, -6.5, 1.35, -8.5, matMetal, false);
+    addBox(1.8, 1.2, 0.1, -6.5, 2.2, -8.7, new THREE.MeshLambertMaterial({ color: 0xbae6fd }), false);
+
+    addBox(3.4, 0.6, 2.2, -6.4, 0.3, -3.5, matWood, true);
+    addBox(3.1, 0.35, 2.0, -6.4, 0.75, -3.5, matWhite, false);
+    addBox(2.0, 0.4, 2.04, -5.8, 0.8, -3.5, new THREE.MeshLambertMaterial({ color: 0x99f6e4 }), false);
+    addBox(0.7, 0.2, 1.2, -7.5, 1.0, -3.5, matWhite, false);
+    addBox(0.2, 1.3, 2.2, -8.0, 0.65, -3.5, matDarkWood, false);
+
+    const wheelchairGroup = new THREE.Group();
+    wheelchairGroup.position.set(-1.5, 0, -4.4);
+    addBox(1.0, 0.15, 1.0, 0, 0.65, 0, matWheel, false, wheelchairGroup);
+    addBox(1.0, 1.0, 0.15, 0, 1.2, -0.45, matWheel, false, wheelchairGroup);
+    addBox(0.12, 0.8, 0.8, -0.55, 0.4, 0, matMetal, false, wheelchairGroup);
+    addBox(0.12, 0.8, 0.8, 0.55, 0.4, 0, matMetal, false, wheelchairGroup);
+    addBox(0.12, 0.3, 0.9, -0.5, 0.9, 0, matDarkWood, false, wheelchairGroup);
+    addBox(0.12, 0.3, 0.9, 0.5, 0.9, 0, matDarkWood, false, wheelchairGroup);
+    scene.add(wheelchairGroup);
+    colliders.push({ minX: -2.1, maxX: -0.9, minZ: -5.0, maxZ: -3.8 });
+
+    addBox(2.4, 0.18, 1.8, 5.5, 1.0, -2.5, matWood, true);
+    addBox(0.2, 0.95, 0.2, 4.5, 0.48, -3.2, matDarkWood, false);
+    addBox(0.2, 0.95, 0.2, 6.5, 0.48, -3.2, matDarkWood, false);
+    addBox(0.2, 0.95, 0.2, 4.5, 0.48, -1.8, matDarkWood, false);
+    addBox(0.2, 0.95, 0.2, 6.5, 0.48, -1.8, matDarkWood, false);
+    addBox(0.4, 0.2, 0.4, 5.1, 1.2, -2.5, matWhite, false);
+    addBox(0.45, 0.18, 0.45, 5.7, 1.18, -2.3, new THREE.MeshLambertMaterial({ color: 0xfb923c }), false);
+
+    addBox(0.25, 2.5, 4.2, 3.1, 1.25, 6.8, new THREE.MeshLambertMaterial({ color: 0xcbd5e1 }), true);
+    addBox(1.2, 1.3, 2.2, 7.8, 0.65, 5.2, matWhite, true);
+    addBox(0.8, 0.4, 0.8, 7.8, 1.5, 5.2, matTeal, false);
+
+    addBox(2.2, 2.9, 0.25, 0, 1.45, 8.9, matDarkWood, false);
+    addBox(0.2, 0.2, 0.35, 0.7, 1.4, 8.85, new THREE.MeshLambertMaterial({ color: 0xfacc15 }), false);
+
+    function createBlockCharacter({ shirtColor, pantsColor, hairColor, skinColor, isElderly = false, hasBadge = false }) {
+      const charGroup = new THREE.Group();
+      const matSkin = new THREE.MeshLambertMaterial({ color: skinColor });
+      const matShirt = new THREE.MeshLambertMaterial({ color: shirtColor });
+      const matPants = new THREE.MeshLambertMaterial({ color: pantsColor });
+      const matHair = new THREE.MeshLambertMaterial({ color: hairColor });
+
+      const faceTex = makeFaceTex(skinColor, "#1e293b", hairColor, isElderly);
+      const headMats = [
+        matHair,
+        matHair,
+        matHair,
+        matSkin,
+        new THREE.MeshLambertMaterial({ map: faceTex }),
+        matHair
+      ];
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), headMats);
+      head.position.set(0, 1.75, 0);
+      head.castShadow = true;
+      charGroup.add(head);
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.75, 0.35), matShirt);
+      torso.position.set(0, 1.08, 0);
+      torso.castShadow = true;
+      charGroup.add(torso);
+
+      if (hasBadge) {
+        const badge = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.05), matWhite);
+        badge.position.set(0.15, 1.22, 0.18);
+        charGroup.add(badge);
+      }
+
+      const leftArmPivot = new THREE.Group();
+      leftArmPivot.position.set(-0.42, 1.42, 0);
+      const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.68, 0.24), matShirt);
+      leftArm.position.set(0, -0.32, 0);
+      leftArm.castShadow = true;
+      leftArmPivot.add(leftArm);
+      const leftHand = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.16, 0.22), matSkin);
+      leftHand.position.set(0, -0.68, 0);
+      leftArmPivot.add(leftHand);
+      charGroup.add(leftArmPivot);
+
+      const rightArmPivot = new THREE.Group();
+      rightArmPivot.position.set(0.42, 1.42, 0);
+      const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.68, 0.24), matShirt);
+      rightArm.position.set(0, -0.32, 0);
+      rightArm.castShadow = true;
+      rightArmPivot.add(rightArm);
+      const rightHand = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.16, 0.22), matSkin);
+      rightHand.position.set(0, -0.68, 0);
+      rightArmPivot.add(rightHand);
+      charGroup.add(rightArmPivot);
+
+      const leftLegPivot = new THREE.Group();
+      leftLegPivot.position.set(-0.15, 0.7, 0);
+      const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.7, 0.28), matPants);
+      leftLeg.position.set(0, -0.35, 0);
+      leftLeg.castShadow = true;
+      leftLegPivot.add(leftLeg);
+      charGroup.add(leftLegPivot);
+
+      const rightLegPivot = new THREE.Group();
+      rightLegPivot.position.set(0.15, 0.7, 0);
+      const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.7, 0.28), matPants);
+      rightLeg.position.set(0, -0.35, 0);
+      rightLeg.castShadow = true;
+      rightLegPivot.add(rightLeg);
+      charGroup.add(rightLegPivot);
+
+      charGroup.userData = { leftArmPivot, rightArmPivot, leftLegPivot, rightLegPivot };
+      return charGroup;
+    }
+
+    const player = createBlockCharacter({
+      shirtColor: "#0d9488",
+      pantsColor: "#1e293b",
+      hairColor: "#27272a",
+      skinColor: "#fed7aa",
+      hasBadge: true
+    });
+    player.position.set(-6.5, 0, 5.5);
+    player.rotation.y = Math.PI;
+    scene.add(player);
+
+    const elderlyNpc = createBlockCharacter({
+      shirtColor: "#f472b6",
+      pantsColor: "#475569",
+      hairColor: "#e2e8f0",
+      skinColor: "#ffedd5",
+      isElderly: true
+    });
+    elderlyNpc.position.set(missions[0].npcPos.x, 0, missions[0].npcPos.z);
+    elderlyNpc.rotation.y = missions[0].npcPos.rot;
+    scene.add(elderlyNpc);
+
+    const markerGroup = new THREE.Group();
+    const beaconCube = new THREE.Mesh(
+      new THREE.BoxGeometry(0.5, 0.5, 0.5),
+      new THREE.MeshBasicMaterial({ color: 0x10b981 })
+    );
+    beaconCube.position.y = 2.3;
+
+    const beaconPad = new THREE.Mesh(
+      new THREE.CircleGeometry(1.15, 32),
+      new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+    );
+    beaconPad.rotation.x = -Math.PI / 2;
+    beaconPad.position.y = 0.04;
+
+    const beaconRing = new THREE.Mesh(
+      new THREE.RingGeometry(1.0, 1.2, 32),
+      new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide })
+    );
+    beaconRing.rotation.x = -Math.PI / 2;
+    beaconRing.position.y = 0.06;
+
+    markerGroup.add(beaconCube);
+    markerGroup.add(beaconPad);
+    markerGroup.add(beaconRing);
+    scene.add(markerGroup);
+
+    const tapRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.32, 0.48, 24),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
+    );
+    tapRing.rotation.x = -Math.PI / 2;
+    tapRing.position.y = 0.07;
+    tapRing.visible = false;
+    scene.add(tapRing);
+
+    function checkCollision(nx, nz) {
+      const r = 0.42;
+      if (nx < -8.25 || nx > 8.25 || nz < -8.25 || nz > 8.25) return true;
+      for (const box of colliders) {
+        if (nx + r > box.minX && nx - r < box.maxX && nz + r > box.minZ && nz - r < box.maxZ) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    const GRID_MIN = -8.0;
+    const GRID_STEP = 0.5;
+    const GRID_N = 33;
+    const blockedGrid = Array.from({ length: GRID_N }, (_, ix) =>
+      Array.from({ length: GRID_N }, (__, iz) =>
+        checkCollision(GRID_MIN + ix * GRID_STEP, GRID_MIN + iz * GRID_STEP)
+      )
+    );
+
+    function worldToGrid(x, z) {
+      return {
+        ix: Math.max(0, Math.min(GRID_N - 1, Math.round((x - GRID_MIN) / GRID_STEP))),
+        iz: Math.max(0, Math.min(GRID_N - 1, Math.round((z - GRID_MIN) / GRID_STEP)))
+      };
+    }
+
+    function gridToWorld(ix, iz) {
+      return {
+        x: GRID_MIN + ix * GRID_STEP,
+        z: GRID_MIN + iz * GRID_STEP
+      };
+    }
+
+    function findNearestWalkable(startIx, startIz) {
+      if (!blockedGrid[startIx][startIz]) return { ix: startIx, iz: startIz };
+      for (let rad = 1; rad < 8; rad++) {
+        let best = null;
+        let bestDist = Infinity;
+        for (let dx = -rad; dx <= rad; dx++) {
+          for (let dz = -rad; dz <= rad; dz++) {
+            const nx = startIx + dx;
+            const nz = startIz + dz;
+            if (nx >= 0 && nx < GRID_N && nz >= 0 && nz < GRID_N && !blockedGrid[nx][nz]) {
+              const d = dx * dx + dz * dz;
+              if (d < bestDist) {
+                bestDist = d;
+                best = { ix: nx, iz: nz };
+              }
+            }
+          }
+        }
+        if (best) return best;
+      }
+      return { ix: startIx, iz: startIz };
+    }
+
+    function findPath(sx, sz, gx, gz) {
+      const s = findNearestWalkable(...Object.values(worldToGrid(sx, sz)));
+      const g = findNearestWalkable(...Object.values(worldToGrid(gx, gz)));
+
+      const open = [{ ix: s.ix, iz: s.iz, g: 0, f: Math.hypot(g.ix - s.ix, g.iz - s.iz) }];
+      const cameFrom = new Map();
+      const gScore = new Map();
+      const key = (ix, iz) => `${ix},${iz}`;
+      gScore.set(key(s.ix, s.iz), 0);
+
+      const dirs = [
+        [1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1],
+        [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]
+      ];
+
+      while (open.length > 0) {
+        open.sort((a, b) => a.f - b.f);
+        const cur = open.shift();
+
+        if (cur.ix === g.ix && cur.iz === g.iz) {
+          const path = [];
+          let k = key(g.ix, g.iz);
+          while (cameFrom.has(k)) {
+            const [cx, cz] = k.split(",").map(Number);
+            path.unshift(gridToWorld(cx, cz));
+            k = cameFrom.get(k);
+          }
+          if (!checkCollision(gx, gz) && path.length > 0) {
+            path[path.length - 1] = { x: gx, z: gz };
+          }
+          return path;
+        }
+
+        for (const [dx, dz, cost] of dirs) {
+          const nx = cur.ix + dx;
+          const nz = cur.iz + dz;
+          if (nx < 0 || nx >= GRID_N || nz < 0 || nz >= GRID_N) continue;
+          if (blockedGrid[nx][nz]) continue;
+          if (dx !== 0 && dz !== 0) {
+            if (blockedGrid[cur.ix + dx][cur.iz] || blockedGrid[cur.ix][cur.iz + dz]) continue;
+          }
+
+          const nk = key(nx, nz);
+          const tentativeG = gScore.get(key(cur.ix, cur.iz)) + cost;
+          if (tentativeG < (gScore.get(nk) ?? Infinity)) {
+            cameFrom.set(nk, key(cur.ix, cur.iz));
+            gScore.set(nk, tentativeG);
+            const h = Math.hypot(g.ix - nx, g.iz - nz);
+            const existing = open.find(o => o.ix === nx && o.iz === nz);
+            if (existing) {
+              existing.g = tentativeG;
+              existing.f = tentativeG + h;
+            } else {
+              open.push({ ix: nx, iz: nz, g: tentativeG, f: tentativeG + h });
+            }
+          }
+        }
+      }
+      return [];
+    }
+
+    const keys = {};
+    let currentPath = [];
+    let cameraYaw = 0;
+
+    let activePointerId = null;
+    let pointerStartX = 0;
+    let pointerStartY = 0;
+    let prevPointerX = 0;
+    let movedDist = 0;
+
+    const raycaster = new THREE.Raycaster();
+    const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const pointerNDC = new THREE.Vector2();
+    const hitPoint = new THREE.Vector3();
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (isModalOpen || !isPlaying || activePointerId !== null) return;
+      activePointerId = e.pointerId;
+      pointerStartX = e.clientX;
+      pointerStartY = e.clientY;
+      prevPointerX = e.clientX;
+      movedDist = 0;
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== activePointerId || isModalOpen) return;
+      const dx = e.clientX - prevPointerX;
+      cameraYaw -= dx * 0.007;
+      movedDist = Math.max(movedDist, Math.hypot(e.clientX - pointerStartX, e.clientY - pointerStartY));
+      prevPointerX = e.clientX;
+    });
+
+    function onPointerEnd(e) {
+      if (e.pointerId !== activePointerId) return;
+      activePointerId = null;
+      if (!isModalOpen && isPlaying && movedDist < 12) {
+        handleFloorTap(e.clientX, e.clientY);
+      }
+    }
+
+    window.addEventListener("pointerup", onPointerEnd);
+    window.addEventListener("pointercancel", () => { activePointerId = null; });
+
+    function handleFloorTap(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointerNDC, camera);
+      if (raycaster.ray.intersectPlane(groundPlane, hitPoint)) {
+        const tx = Math.max(-8.0, Math.min(8.0, hitPoint.x));
+        const tz = Math.max(-8.0, Math.min(8.0, hitPoint.z));
+
+        const path = findPath(player.position.x, player.position.z, tx, tz);
+        if (path.length > 0) {
+          currentPath = path;
+          const last = path[path.length - 1];
+          tapRing.position.set(last.x, 0.07, last.z);
+          tapRing.visible = true;
+        }
+      }
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) {
+        e.preventDefault();
+      }
+      keys[e.code] = true;
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyW", "KeyA", "KeyS", "KeyD"].includes(e.code)) {
+        currentPath = [];
+        tapRing.visible = false;
+      }
+    });
+    window.addEventListener("keyup", (e) => {
+      keys[e.code] = false;
+    });
+
+    function toggleChecklist(forceState) {
+      const body = document.getElementById("checklist-body");
+      const badge = document.getElementById("cl-toggle-text");
+      isChecklistExpanded = typeof forceState === "boolean" ? forceState : !isChecklistExpanded;
+      if (isChecklistExpanded) {
+        body.classList.remove("hidden");
+        badge.textContent = "접기 ▲";
+      } else {
+        body.classList.add("hidden");
+        badge.textContent = "펼치기 ▼";
+      }
+    }
+
+    function initChecklistUI() {
+      missionResults = missions.map(() => "pending");
+      toggleChecklist(window.innerWidth > 640);
+      renderChecklistUI();
+    }
+
+    function renderChecklistUI() {
+      const container = document.getElementById("checklist-items");
+      const banner = document.getElementById("current-mission-banner");
+      container.innerHTML = "";
+      let doneCount = 0;
+
+      missions.forEach((m, idx) => {
+        const status = missionResults[idx];
+        if (status !== "pending") doneCount++;
+
+        const div = document.createElement("div");
+        div.className = "cl-item";
+        let icon = "⬜";
+        if (status === "done") {
+          div.classList.add("done");
+          icon = "✅";
+        } else if (status === "failed") {
+          div.classList.add("failed");
+          icon = "⚠️";
+        } else if (idx === currentMissionIdx && isPlaying) {
+          div.classList.add("active");
+          icon = "▶";
+        }
+        div.textContent = `${icon} ${m.shortTitle}`;
+        container.appendChild(div);
+      });
+
+      if (currentMissionIdx < missions.length) {
+        banner.textContent = `▶ 목표: ${missions[currentMissionIdx].shortTitle}`;
+      } else {
+        banner.textContent = "🎉 오늘의 모든 돌봄 완료!";
+      }
+
+      document.getElementById("mission-progress").textContent = `${doneCount}/${missions.length}`;
+    }
+
+    function updateHudStats() {
+      document.getElementById("hud-safety").textContent = `${safety}%`;
+      document.getElementById("bar-safety").style.width = `${safety}%`;
+      document.getElementById("hud-trust").textContent = `${trust}%`;
+      document.getElementById("bar-trust").style.width = `${trust}%`;
+      document.getElementById("hud-score").textContent = `${score} / 120점`;
+    }
+
+    function updateSceneForMission() {
+      if (currentMissionIdx >= missions.length) {
+        markerGroup.visible = false;
+        return;
+      }
+      const m = missions[currentMissionIdx];
+      markerGroup.visible = true;
+      markerGroup.position.set(m.pos.x, 0, m.pos.z);
+
+      elderlyNpc.position.set(m.npcPos.x, 0, m.npcPos.z);
+      elderlyNpc.rotation.y = m.npcPos.rot;
+
+      if (currentMissionIdx === 5) {
+        scene.background = new THREE.Color(0xfb923c);
+        sunLight.color.setHex(0xffedd5);
+        sunLight.intensity = 0.65;
+      } else {
+        scene.background = new THREE.Color(0x87ceeb);
+        sunLight.color.setHex(0xfffbeb);
+        sunLight.intensity = 0.85;
+      }
+    }
+
+    function startGame() {
+      document.getElementById("start-modal").classList.add("hidden");
+      isModalOpen = false;
+      isPlaying = true;
+      currentMissionIdx = 0;
+      safety = 100;
+      trust = 100;
+      score = 0;
+      currentPath = [];
+      tapRing.visible = false;
+      player.position.set(-6.5, 0, 5.5);
+      cameraYaw = 0;
+      initChecklistUI();
+      updateHudStats();
+      updateSceneForMission();
+      showToast("초록색 동그란 지점을 터치해 이동하세요!");
+    }
+
+    function restartGame() {
+      document.getElementById("result-modal").classList.add("hidden");
+      startGame();
+    }
+
+    function showToast(text) {
+      const toast = document.getElementById("toast-msg");
+      toast.textContent = text;
+      toast.style.display = "block";
+      setTimeout(() => {
+        toast.style.display = "none";
+      }, 3200);
+    }
+
+    function openMissionModal(idx) {
+      isModalOpen = true;
+      Object.keys(keys).forEach(k => (keys[k] = false));
+      currentPath = [];
+      tapRing.visible = false;
+      activePointerId = null;
+
+      const m = missions[idx];
+      document.getElementById("m-station-tag").textContent = m.stationName;
+      document.getElementById("m-title").textContent = m.title;
+      document.getElementById("m-desc").textContent = m.desc;
+      document.getElementById("m-quote").textContent = m.quote;
+
+      const choicesDiv = document.getElementById("m-choices");
+      choicesDiv.innerHTML = "";
+      const fb = document.getElementById("m-feedback");
+      fb.style.display = "none";
+      document.getElementById("m-close-btn").classList.add("hidden");
+
+      const shuffled = m.choices.map((c, i) => ({ ...c, origIdx: i })).sort(() => Math.random() - 0.5);
+
+      shuffled.forEach((choice) => {
+        const btn = document.createElement("button");
+        btn.className = "choice-btn";
+        btn.textContent = choice.text;
+        btn.onclick = () => selectChoice(btn, choice, idx);
+        choicesDiv.appendChild(btn);
+      });
+
+      document.getElementById("mission-modal").classList.remove("hidden");
+    }
+
+    function selectChoice(clickedBtn, choice, missionIdx) {
+      const allBtns = document.querySelectorAll(".choice-btn");
+      allBtns.forEach(b => (b.disabled = true));
+
+      const fb = document.getElementById("m-feedback");
+      fb.style.display = "block";
+
+      if (choice.correct) {
+        clickedBtn.classList.add("correct");
+        fb.style.background = "#dcfce7";
+        fb.style.color = "#14532d";
+        fb.innerHTML = `<strong>✔ 훌륭한 요양보호 수행! (+20점)</strong><br>${choice.feedback}`;
+        score += 20;
+        missionResults[missionIdx] = "done";
+      } else {
+        clickedBtn.classList.add("wrong");
+        fb.style.background = "#fee2e2";
+        fb.style.color = "#7f1d1d";
+        fb.innerHTML = `<strong>✖ 주의가 필요한 행동! (안전도 -15%, 신뢰도 -15%)</strong><br>${choice.feedback}`;
+        safety = Math.max(0, safety - 15);
+        trust = Math.max(0, trust - 15);
+        missionResults[missionIdx] = "failed";
+      }
+
+      updateHudStats();
+      renderChecklistUI();
+      document.getElementById("m-close-btn").classList.remove("hidden");
+    }
+
+    function closeMissionModal() {
+      document.getElementById("mission-modal").classList.add("hidden");
+      isModalOpen = false;
+      currentMissionIdx++;
+      renderChecklistUI();
+
+      if (currentMissionIdx >= missions.length) {
+        finishGame();
+      } else {
+        updateSceneForMission();
+        showToast(`다음: ${missions[currentMissionIdx].shortTitle}`);
+      }
+    }
+
+    function finishGame() {
+      isPlaying = false;
+      isModalOpen = true;
+
+      let grade = "C등급";
+      let title = "기초 돌봄 재점검이 필요해요";
+      let desc = "아쉬운 실수가 있었어요. 어르신의 안전과 존엄성을 기억하며 다시 도전해 보세요!";
+
+      if (score === 120) {
+        grade = "S등급";
+        title = "완벽한 최우수 나라 요양보호사!";
+        desc = "모든 체크리스트를 완벽하게 수행하여 어르신께 안전하고 따뜻한 하루를 선물하셨습니다!";
+      } else if (score >= 80) {
+        grade = "A등급";
+        title = "믿음직한 나라 요양보호사!";
+        desc = "대부분의 돌봄 상황을 훌륭하게 대처하셨습니다. 조금만 더 세심하게 살피면 완벽해요!";
+      } else if (score >= 60) {
+        grade = "B등급";
+        title = "성실한 나라 요양보호사!";
+        desc = "기본 절차를 잘 따라오셨지만 위험한 선택지 몇 가지를 놓치셨습니다.";
+      }
+
+      document.getElementById("r-grade").textContent = grade;
+      document.getElementById("r-title").textContent = title;
+      document.getElementById("r-desc").textContent = desc;
+      document.getElementById("r-score").textContent = `${score} / 120점`;
+      document.getElementById("r-safety").textContent = `${safety}%`;
+      document.getElementById("r-trust").textContent = `${trust}%`;
+      document.getElementById("result-modal").classList.remove("hidden");
+    }
+
+    let walkTime = 0;
+    const clock = new THREE.Clock();
+
+    function lerpAngle(current, target, t) {
+      let diff = ((target - current + Math.PI) % (Math.PI * 2)) - Math.PI;
+      if (diff < -Math.PI) diff += Math.PI * 2;
+      return current + diff * t;
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      let moveX = 0;
+      let moveZ = 0;
+      let isMoving = false;
+      const speed = 5.4 * dt;
+
+      if (!isModalOpen && isPlaying) {
+        let kbForward = 0;
+        let kbRight = 0;
+        if (keys["ArrowUp"] || keys["KeyW"]) kbForward += 1;
+        if (keys["ArrowDown"] || keys["KeyS"]) kbForward -= 1;
+        if (keys["ArrowRight"] || keys["KeyD"]) kbRight += 1;
+        if (keys["ArrowLeft"] || keys["KeyA"]) kbRight -= 1;
+
+        if (kbForward !== 0 || kbRight !== 0) {
+          const forwardX = -Math.sin(cameraYaw);
+          const forwardZ = -Math.cos(cameraYaw);
+          const rightX = Math.cos(cameraYaw);
+          const rightZ = -Math.sin(cameraYaw);
+
+          let dx = forwardX * kbForward + rightX * kbRight;
+          let dz = forwardZ * kbForward + rightZ * kbRight;
+          const len = Math.hypot(dx, dz);
+          moveX = (dx / len) * speed;
+          moveZ = (dz / len) * speed;
+          isMoving = true;
+        } else if (currentPath.length > 0) {
+          const wp = currentPath[0];
+          const dx = wp.x - player.position.x;
+          const dz = wp.z - player.position.z;
+          const dist = Math.hypot(dx, dz);
+
+          if (dist <= speed + 0.08) {
+            player.position.x = wp.x;
+            player.position.z = wp.z;
+            currentPath.shift();
+            if (currentPath.length === 0) {
+              tapRing.visible = false;
+            }
+          } else {
+            moveX = (dx / dist) * speed;
+            moveZ = (dz / dist) * speed;
+            isMoving = true;
+          }
+        }
+      }
+
+      if (isMoving) {
+        if (!checkCollision(player.position.x + moveX, player.position.z)) {
+          player.position.x += moveX;
+        }
+        if (!checkCollision(player.position.x, player.position.z + moveZ)) {
+          player.position.z += moveZ;
+        }
+
+        const targetYaw = Math.atan2(moveX, moveZ);
+        player.rotation.y = lerpAngle(player.rotation.y, targetYaw, 0.25);
+
+        walkTime += dt * 10;
+        const swing = Math.sin(walkTime) * 0.65;
+        player.userData.leftArmPivot.rotation.x = swing;
+        player.userData.rightArmPivot.rotation.x = -swing;
+        player.userData.leftLegPivot.rotation.x = -swing;
+        player.userData.rightLegPivot.rotation.x = swing;
+      } else {
+        player.userData.leftArmPivot.rotation.x *= 0.85;
+        player.userData.rightArmPivot.rotation.x *= 0.85;
+        player.userData.leftLegPivot.rotation.x *= 0.85;
+        player.userData.rightLegPivot.rotation.x *= 0.85;
+      }
+
+      const isPortrait = window.innerHeight > window.innerWidth;
+      const camDist = isPortrait ? 6.4 : 5.2;
+      const camHeight = isPortrait ? 4.4 : 3.5;
+
+      const targetCamX = player.position.x + Math.sin(cameraYaw) * camDist;
+      const targetCamZ = player.position.z + Math.cos(cameraYaw) * camDist;
+      camera.position.x += (targetCamX - camera.position.x) * 0.14;
+      camera.position.y += (player.position.y + camHeight - camera.position.y) * 0.14;
+      camera.position.z += (targetCamZ - camera.position.z) * 0.14;
+      camera.lookAt(player.position.x, player.position.y + 1.1, player.position.z);
+
+      const t = clock.elapsedTime;
+      if (markerGroup.visible) {
+        beaconCube.rotation.y += dt * 2.2;
+        beaconCube.rotation.x = Math.sin(t * 2) * 0.25;
+        beaconCube.position.y = 2.3 + Math.sin(t * 3.5) * 0.2;
+        const pulseScale = 1 + Math.sin(t * 4) * 0.08;
+        beaconRing.scale.set(pulseScale, pulseScale, 1);
+      }
+      if (tapRing.visible) {
+        const s = 0.85 + Math.sin(t * 8) * 0.15;
+        tapRing.scale.set(s, s, 1);
+      }
+
+      elderlyNpc.position.y = Math.sin(t * 2.2) * 0.03;
+
+      if (isPlaying && !isModalOpen && currentMissionIdx < missions.length) {
+        const m = missions[currentMissionIdx];
+        const dist = Math.hypot(player.position.x - m.pos.x, player.position.z - m.pos.z);
+        if (dist < 1.3) {
+          openMissionModal(currentMissionIdx);
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    initChecklistUI();
+    animate();
+  </script>
+</body>
+</html>
