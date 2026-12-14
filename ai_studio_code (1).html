@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>나라의 햇살 공원 나들이 🌸</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body, html {
+      width: 100%;
+      height: 100%;
+      background: #fef3c7;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    .app-wrap {
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px;
+      background: linear-gradient(180deg, #fffbeb 0%, #fef9c3 100%);
+    }
+
+    /* 상단 HUD */
+    .hud-bar {
+      width: 100%;
+      max-width: 740px;
+      background: #ffffff;
+      border: 3px solid #f472b6;
+      border-radius: 18px;
+      padding: 8px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(244, 114, 182, 0.18);
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 900;
+      font-size: 0.98rem;
+      color: #be185d;
+    }
+
+    .stats-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .pill {
+      padding: 4px 10px;
+      border-radius: 99px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .pill-heart { background: #ffe4e6; color: #e11d48; }
+    .pill-star { background: #fef3c7; color: #d97706; }
+    .pill-prog { background: #dcfce7; color: #15803d; }
+
+    /* 중앙 캔버스 영역 (한눈에 보이는 공원) */
+    .stage-area {
+      flex: 1;
+      width: 100%;
+      max-width: 740px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 6px 0;
+      min-height: 0;
+    }
+
+    #park-canvas {
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      aspect-ratio: 720 / 540;
+      object-fit: contain;
+      border-radius: 24px;
+      border: 4px solid #86efac;
+      box-shadow: 0 10px 28px rgba(22, 163, 74, 0.18);
+      background: #dcfce7;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    /* 하단 안내 바 */
+    .bottom-guide {
+      width: 100%;
+      max-width: 740px;
+      text-align: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #78350f;
+      background: #fef08a;
+      border: 2px solid #facc15;
+      border-radius: 99px;
+      padding: 6px 14px;
+    }
+
+    /* 모달 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(88, 28, 135, 0.35);
+      backdrop-filter: blur(4px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 14px;
+      z-index: 100;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 480px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: #ffffff;
+      border: 4px solid #f472b6;
+      border-radius: 26px;
+      padding: 22px;
+      box-shadow: 0 16px 40px rgba(190, 24, 93, 0.25);
+      color: #334155;
+    }
+
+    .cute-tag {
+      display: inline-block;
+      background: #fce7f3;
+      color: #be185d;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 99px;
+      margin-bottom: 8px;
+    }
+
+    .modal-title {
+      font-size: 1.22rem;
+      font-weight: 900;
+      color: #1e293b;
+      margin-bottom: 8px;
+    }
+
+    .modal-desc {
+      font-size: 0.92rem;
+      line-height: 1.55;
+      margin-bottom: 12px;
+    }
+
+    .speech-card {
+      background: #fff1f2;
+      border: 2px dashed #fda4af;
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      color: #9f1239;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .choice-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-bottom: 12px;
+    }
+
+    .choice-btn {
+      text-align: left;
+      padding: 13px 15px;
+      min-height: 48px;
+      border-radius: 14px;
+      border: 2px solid #e2e8f0;
+      background: #f8fafc;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #1e293b;
+      cursor: pointer;
+      line-height: 1.45;
+      transition: transform 0.1s, border-color 0.15s;
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      border-color: #f472b6;
+      background: #fdf2f8;
+    }
+
+    .choice-btn.correct {
+      background: #dcfce7;
+      border-color: #22c55e;
+      color: #14532d;
+    }
+
+    .choice-btn.wrong {
+      background: #fee2e2;
+      border-color: #ef4444;
+      color: #7f1d1d;
+    }
+
+    .fb-box {
+      padding: 12px;
+      border-radius: 14px;
+      font-size: 0.86rem;
+      line-height: 1.5;
+      margin-bottom: 14px;
+      display: none;
+    }
+
+    .cute-btn {
+      width: 100%;
+      padding: 14px;
+      min-height: 48px;
+      border: none;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #ec4899, #f43f5e);
+      color: white;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(244, 63, 94, 0.35);
+    }
+
+    .cute-btn:active {
+      transform: scale(0.98);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrap">
+    <div class="hud-bar">
+      <div class="brand">🌸 나라의 햇살 공원 나들이</div>
+      <div class="stats-group">
+        <div class="pill pill-heart">💖 <span id="ui-hearts">100%</span></div>
+        <div class="pill pill-star">⭐ <span id="ui-score">0점</span></div>
+        <div class="pill pill-prog">🌼 <span id="ui-done">0/5</span></div>
+      </div>
+    </div>
+
+    <div class="stage-area">
+      <canvas id="park-canvas"></canvas>
+    </div>
+
+    <div class="bottom-guide">
+      👆 가고 싶은 곳이나 <b>말풍선(!)이 뜬 친구</b>를 터치하면 나라가 톡톡 걸어가요! (PC: 방향키 가능)
+    </div>
+  </div>
+
+  <!-- 시작 모달 -->
+  <div id="start-modal" class="modal-backdrop">
+    <div class="modal-card" style="text-align:center;">
+      <span class="cute-tag">포근한 한눈에 보기 힐링 게임</span>
+      <h2 class="modal-title">🌸 나라의 햇살 공원 나들이</h2>
+      <p class="modal-desc">
+        따스한 봄날, 나라 요양보호사와 어르신들이 벚꽃 공원에 놀러 나왔어요!<br />
+        공원 곳곳에 계신 어르신과 강아지 <b>초코</b>를 터치해서 즐겁고 안전한 나들이를 선물해 주세요.
+      </p>
+      <div class="speech-card" style="text-align:left;">
+        🌷 <b>이번 게임의 새로운 돌봄 주제:</b><br />
+        • 야외 간식 &amp; 수분 섭취 돕기<br />
+        • 지팡이 보행과 계단 오르내리기<br />
+        • 치매 지남력(날짜·계절) 인지 놀이<br />
+        • 산책 중 저혈당 어지러움 응급 대처<br />
+        • 공원 길 낙상 위험물 치우기 &amp; 손 체조
+      </div>
+      <button class="cute-btn" onclick="startGame()">공원으로 출발하기! 🌷</button>
+    </div>
+  </div>
+
+  <!-- 이벤트 모달 -->
+  <div id="event-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <span class="cute-tag" id="ev-tag">위치</span>
+      <h2 class="modal-title" id="ev-title">제목</h2>
+      <p class="modal-desc" id="ev-desc">설명</p>
+      <div class="speech-card" id="ev-speech">"말풍선"</div>
+      <div class="choice-list" id="ev-choices"></div>
+      <div class="fb-box" id="ev-fb"></div>
+      <button class="cute-btn hidden" id="ev-next-btn" onclick="closeEventModal()">행복 하트 받기 💖</button>
+    </div>
+  </div>
+
+  <!-- 엔딩 모달 -->
+  <div id="end-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="text-align:center;">
+      <span class="cute-tag">오늘의 공원 나들이 끝!</span>
+      <h2 class="modal-title" id="end-title" style="font-size:1.4rem;">최고의 나들이였어요!</h2>
+      <div style="font-size:2.6rem; font-weight:900; color:#e11d48; margin:8px 0;" id="end-grade">S등급 💖</div>
+      <p class="modal-desc" id="end-desc"></p>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; background:#fff1f2; padding:12px; border-radius:14px;">
+        <div><div style="font-size:0.78rem; color:#9f1239;">행복 점수</div><div id="end-score" style="font-weight:900; color:#be185d;">100점</div></div>
+        <div><div style="font-size:0.78rem; color:#9f1239;">어르신 건강/안심</div><div id="end-heart" style="font-weight:900; color:#e11d48;">100%</div></div>
+      </div>
+      <button class="cute-btn" onclick="startGame()">다시 한 번 나들이 가기 ↻</button>
+    </div>
+  </div>
+
+  <script>
+    const LOGICAL_W = 720;
+    const LOGICAL_H = 540;
+    const canvas = document.getElementById("park-canvas");
+    const ctx = canvas.getContext("2d");
+
+    // 5가지 새로운 공원 돌봄 미션 (원하는 순서대로 방문 가능!)
+    const stations = [
+      {
+        id: "picnic",
+        x: 135, y: 145,
+        label: "콩이 할머니",
+        bubble: "🍵 목말라요~",
+        charType: "grandma1",
+        tag: "🌸 벚꽃 돗자리 (수분·간식)",
+        title: "산책 후 목마르신 콩이 할머니",
+        desc: "벚꽃 나무 아래 돗자리에 앉은 콩이 할머니가 간식과 물을 찾으십니다. 삼킴이 약간 약하신 할머니께 어떻게 드릴까요?",
+        speech: "\"나라야~ 꽃 구경하니까 목이 칼칼하네. 시원한 얼음물이랑 쫄깃한 인절미 좀 줄래?\"",
+        choices: [
+          {
+            text: "미지근하거나 따뜻한 보리차와 부드러운 양갱을 조금씩 천천히 드시게 한다.",
+            correct: true,
+            feedback: "완벽해요! 떡처럼 끈적한 음식이나 너무 차가운 물은 사레와 질식 위험이 있어 부드러운 간식과 따뜻한 차가 좋아요."
+          },
+          {
+            text: "할머니가 원하시니 크고 쫄깃한 인절미 한 덩이와 얼음물을 한 번에 쭉 드시게 한다.",
+            correct: false,
+            feedback: "조심해야 해요! 떡은 기도를 막기 쉽고, 찬 물을 급히 마시면 사레가 걸릴 수 있습니다."
+          }
+        ]
+      },
+      {
+        id: "stairs",
+        x: 585, y: 145,
+        label: "달이 할아버지",
+        bubble: "🦯 계단 갈래!",
+        charType: "grandpa1",
+        tag: "🌷 꽃길 전망대 (지팡이 보행)",
+        title: "편마비 어르신의 지팡이 계단 오르기",
+        desc: "왼쪽 다리가 불편(왼쪽 편마비)하신 달이 할아버지가 지팡이를 짚고 꽃밭 전망대 계단을 오르려 하십니다. 올바른 순서와 방법은?",
+        speech: "\"어허, 저기 예쁜 튤립 좀 가까이 보고 싶은데 계단이 몇 칸 있구먼!\"",
+        choices: [
+          {
+            text: "건강한 손(오른손)으로 지팡이를 짚고, [지팡이 → 건강한 다리(오른발) → 불편한 다리(왼발)] 순으로 오른다.",
+            correct: true,
+            feedback: "정확합니다! 지팡이는 건강한 손으로 잡고, 계단을 오를 때는 '지팡이 → 건강한 다리 → 마비된 다리' 순서가 안전해요!"
+          },
+          {
+            text: "불편한 손(왼손)으로 지팡이를 짚고, [불편한 다리 → 건강한 다리] 순으로 빠르게 오른다.",
+            correct: false,
+            feedback: "위험해요! 지팡이는 건강한 손으로 잡아야 지지할 수 있고, 오를 때는 건강한 다리가 먼저 올라가야 합니다."
+          }
+        ]
+      },
+      {
+        id: "gazebo",
+        x: 360, y: 135,
+        label: "별이 할머니",
+        bubble: "🌼 몇 월이지?",
+        charType: "grandma2",
+        tag: "🏡 햇살 정자 (치매 인지 놀이)",
+        title: "계절과 날짜가 헷갈리신 별이 할머니",
+        desc: "정자에서 꽃놀이를 하던 별이 할머니가 갑자기 지금이 겨울인지 봄인지, 며칠인지 헷갈려 하며 당황해하십니다.",
+        speech: "\"어라... 왜 눈이 안 오고 꽃이 피었지? 지금이 12월 아니었나? 내가 정신이 없네...\"",
+        choices: [
+          {
+            text: "\"꽃이 활짝 핀 걸 보니 따뜻한 봄날이네요!\"라며 웃으며 함께 달력과 꽃을 보고 날짜와 계절을 차분히 알려드린다.",
+            correct: true,
+            feedback: "따뜻한 돌봄이에요! 어르신이 당황하지 않도록 공감하며 주변 환경(꽃, 햇살, 달력)으로 자연스럽게 지남력을 높여드려요."
+          },
+          {
+            text: "\"할머니, 방금 전에도 말씀드렸잖아요! 봄인데 왜 자꾸 겨울이래요?\"라며 기억해내라고 다그친다.",
+            correct: false,
+            feedback: "안 돼요! 치매 어르신의 실수를 지적하거나 타박하면 자존감이 떨어지고 불안감이 커집니다."
+          }
+        ]
+      },
+      {
+        id: "bench",
+        x: 585, y: 400,
+        label: "구름 할아버지",
+        bubble: "💫 어지러워...",
+        charType: "grandpa2",
+        tag: "🪑 그늘 벤치 (저혈당 응급 대처)",
+        title: "산책 중 갑자기 어지러운 구름 할아버지",
+        desc: "당뇨가 있는 구름 할아버지가 벤치에 앉아 식은땀을 흘리며 손이 떨리고 어지럽다고 호소하십니다!",
+        speech: "\"아이고... 갑자기 속이 울렁거리고 눈앞이 핑 도네... 식은땀이 나...\"",
+        choices: [
+          {
+            text: "저혈당 증상으로 의심하고, 의식이 있으므로 즉시 사탕·주스 등 단 음식을 드시게 한 뒤 안정을 취하고 보고한다.",
+            correct: true,
+            feedback: "최고의 응급 대처예요! 식은땀·떨림·어지러움은 저혈당 신호이므로 의식이 있을 때 빠른 당분 섭취와 휴식, 보고가 필수입니다."
+          },
+          {
+            text: "당뇨병 환자에게 단 음식은 절대 안 되므로 사탕은 피하고 물만 마시며 산책을 계속하게 한다.",
+            correct: false,
+            feedback: "매우 위험합니다! 저혈당 응급 상황에서는 즉시 당분을 보충하지 않으면 의식을 잃을 수 있어요."
+          }
+        ]
+      },
+      {
+        id: "choco",
+        x: 135, y: 395,
+        label: "강아지 초코",
+        bubble: "🐶 돌멩이 조심!",
+        charType: "dog",
+        tag: "🐾 돌다리 산책로 (낙상 예방 & 체조)",
+        title: "산책길 위험물 발견 & 손 박수 체조",
+        desc: "강아지 초코가 산책길 한가운데 있는 미끄러운 물웅덩이와 큰 돌멩이를 보고 짖고 있네요! 어떻게 할까요?",
+        speech: "\"멍멍! (나라 누나, 어르신들이 이 길로 지나가시면 걸려 넘어지실 수 있어요!)\"",
+        choices: [
+          {
+            text: "돌멩이를 안전한 곳으로 치우고 미끄러운 곳을 정돈한 뒤, 어르신들과 즐거운 손 박수 체조를 함께한다.",
+            correct: true,
+            feedback: "센스 만점! 산책길 장애물을 미리 치워 낙상을 예방하고, 즐거운 박수 체조로 혈액순환과 인지 건강을 챙겼어요."
+          },
+          {
+            text: "조금만 비켜 걸으면 되니 그냥 두고, 위험하니 어르신들은 계속 의자에만 앉아 계시라고 한다.",
+            correct: false,
+            feedback: "아쉽습니다! 위험 요소는 바로 제거하고, 안전한 환경에서 가벼운 신체 활동을 즐기도록 돕는 것이 좋아요."
+          }
+        ]
+      }
+    ];
+
+    // 상태 변수
+    const player = { x: 360, y: 295, targetX: null, targetY: null, facing: 1, walkPhase: 0, isMoving: false };
+    const keys = {};
+    let hearts = 100;
+    let score = 0;
+    let doneMap = {};
+    let isPlaying = false;
+    let isModalOpen = true;
+    let activeStation = null;
+
+    // 귀여운 파티클 (벚꽃잎, 하트, 발자국 먼지)
+    const petals = Array.from({ length: 24 }, () => ({
+      x: Math.random() * LOGICAL_W,
+      y: Math.random() * LOGICAL_H,
+      vx: -0.35 - Math.random() * 0.4,
+      vy: 0.45 + Math.random() * 0.5,
+      size: 3 + Math.random() * 3,
+      rot: Math.random() * Math.PI * 2
+    }));
+    const floatEffects = [];
+
+    // 호환성 높은 둥근 사각형 그리기
+    function roundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = LOGICAL_W * dpr;
+      canvas.height = LOGICAL_H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    // 입력 (바닥 터치/클릭 & 방향키)
+    canvas.addEventListener("pointerdown", (e) => {
+      if (!isPlaying || isModalOpen) return;
+      const rect = canvas.getBoundingClientRect();
+      const lx = ((e.clientX - rect.left) / rect.width) * LOGICAL_W;
+      const ly = ((e.clientY - rect.top) / rect.height) * LOGICAL_H;
+      player.targetX = Math.max(40, Math.min(LOGICAL_W - 40, lx));
+      player.targetY = Math.max(55, Math.min(LOGICAL_H - 35, ly));
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
+      keys[e.code] = true;
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyW", "KeyA", "KeyS", "KeyD"].includes(e.code)) {
+        player.targetX = null;
+        player.targetY = null;
+      }
+    });
+    window.addEventListener("keyup", (e) => { keys[e.code] = false; });
+
+    // 그리기 함수들
+    function drawTree(x, y, isSakura = true) {
+      // 그림자
+      ctx.fillStyle = "rgba(0,0,0,0.12)";
+      ctx.beginPath();
+      ctx.ellipse(x, y + 18, 28, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // 줄기
+      ctx.fillStyle = "#92400e";
+      roundRect(x - 7, y - 16, 14, 34, 5);
+      ctx.fill();
+      // 몽글몽글 나뭇잎
+      const c1 = isSakura ? "#f9a8d4" : "#4ade80";
+      const c2 = isSakura ? "#fbcfe8" : "#86efac";
+      const c3 = isSakura ? "#fce7f3" : "#bbf7d0";
+      ctx.fillStyle = c1;
+      ctx.beginPath(); ctx.arc(x, y - 34, 26, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x - 18, y - 24, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 18, y - 24, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = c2;
+      ctx.beginPath(); ctx.arc(x - 5, y - 38, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = c3;
+      ctx.beginPath(); ctx.arc(x - 10, y - 43, 8, 0, Math.PI * 2); ctx.fill();
+    }
+
+    function drawChibi(x, y, opts, bob = 0, walkPhase = 0, isMoving = false) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      // 그림자
+      ctx.fillStyle = "rgba(0,0,0,0.15)";
+      ctx.beginPath();
+      ctx.ellipse(0, 16, 15, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const bounceY = isMoving ? Math.abs(Math.sin(walkPhase)) * -5 : Math.sin(bob) * 1.5;
+      ctx.translate(0, bounceY);
+
+      // 작은 발
+      const legOffset = isMoving ? Math.sin(walkPhase) * 4 : 0;
+      ctx.fillStyle = "#334155";
+      ctx.beginPath(); ctx.arc(-6, 14 + legOffset * 0.4, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(6, 14 - legOffset * 0.4, 4.5, 0, Math.PI * 2); ctx.fill();
+
+      // 몸통 (동글동글 옷)
+      ctx.fillStyle = opts.cloth;
+      roundRect(-13, -4, 26, 19, 10);
+      ctx.fill();
+
+      if (opts.apron) {
+        ctx.fillStyle = "#ffffff";
+        roundRect(-8, -1, 16, 14, 6);
+        ctx.fill();
+      }
+
+      // 손
+      ctx.fillStyle = opts.skin;
+      ctx.beginPath(); ctx.arc(-14, 4 - legOffset * 0.3, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(14, 4 + legOffset * 0.3, 4, 0, Math.PI * 2); ctx.fill();
+
+      // 동글동글 큰 머리 (2등신 비율!)
+      ctx.fillStyle = opts.hair;
+      ctx.beginPath(); ctx.arc(0, -17, 17, 0, Math.PI * 2); ctx.fill();
+
+      // 할머니 머리 만두/양갈래
+      if (opts.bun) {
+        ctx.fillStyle = opts.hair;
+        ctx.beginPath(); ctx.arc(0, -33, 7, 0, Math.PI * 2); ctx.fill();
+      } else if (opts.pigtails) {
+        ctx.fillStyle = opts.hair;
+        ctx.beginPath(); ctx.arc(-16, -22, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(16, -22, 6, 0, Math.PI * 2); ctx.fill();
+        // 귀여운 꽃 머리핀
+        ctx.fillStyle = "#f472b6";
+        ctx.beginPath(); ctx.arc(11, -28, 4, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // 얼굴
+      ctx.fillStyle = opts.skin;
+      ctx.beginPath(); ctx.arc(0, -14, 14, 0, Math.PI * 2); ctx.fill();
+
+      // 앞머리
+      ctx.fillStyle = opts.hair;
+      ctx.beginPath();
+      ctx.arc(0, -17, 14.5, Math.PI, Math.PI * 2);
+      ctx.fill();
+
+      // 반짝이는 눈 + 흰 하이라이트
+      ctx.fillStyle = "#1e293b";
+      ctx.beginPath(); ctx.arc(-5, -13, 2.4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(5, -13, 2.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(-5.7, -13.8, 0.9, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(4.3, -13.8, 0.9, 0, Math.PI * 2); ctx.fill();
+
+      // 발그레한 볼터치
+      ctx.fillStyle = "rgba(251, 113, 133, 0.55)";
+      ctx.beginPath(); ctx.ellipse(-8.5, -10, 3.2, 2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(8.5, -10, 3.2, 2, 0, 0, Math.PI * 2); ctx.fill();
+
+      // 안경 (어르신)
+      if (opts.glasses) {
+        ctx.strokeStyle = "#64748b";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(-5, -13, 4.2, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(5, -13, 4.2, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      // 웃는 입
+      ctx.strokeStyle = "#be123c";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, -10, 2.5, 0.1 * Math.PI, 0.9 * Math.PI);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawCuteDog(x, y, t) {
+      ctx.save();
+      ctx.translate(x, y + Math.abs(Math.sin(t * 4)) * -3);
+      ctx.fillStyle = "rgba(0,0,0,0.14)";
+      ctx.beginPath(); ctx.ellipse(0, 12, 13, 5, 0, 0, Math.PI * 2); ctx.fill();
+      // 몸
+      ctx.fillStyle = "#d97706";
+      roundRect(-11, -3, 22, 14, 7);
+      ctx.fill();
+      // 꼬리 살랑살랑
+      ctx.strokeStyle = "#b45309";
+      ctx.lineWidth = 4;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(10, 0);
+      ctx.lineTo(15 + Math.sin(t * 10) * 3, -7);
+      ctx.stroke();
+      // 머리
+      ctx.fillStyle = "#f59e0b";
+      ctx.beginPath(); ctx.arc(-5, -10, 11, 0, Math.PI * 2); ctx.fill();
+      // 귀
+      ctx.fillStyle = "#92400e";
+      ctx.beginPath(); ctx.ellipse(-14, -9, 4, 7, 0.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(4, -9, 4, 7, -0.2, 0, Math.PI * 2); ctx.fill();
+      // 눈 & 코
+      ctx.fillStyle = "#1e293b";
+      ctx.beginPath(); ctx.arc(-9, -11, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(-1, -11, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(-5, -7, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    function drawSpeechBubble(x, y, text, isDone, t) {
+      const floatY = y - 48 + Math.sin(t * 3.5) * 3;
+      ctx.save();
+      ctx.font = "bold 12px Pretendard, sans-serif";
+      const w = isDone ? 38 : ctx.measureText(text).width + 20;
+      const h = 26;
+
+      ctx.fillStyle = isDone ? "#ffe4e6" : "#ffffff";
+      ctx.strokeStyle = isDone ? "#fb7185" : "#f472b6";
+      ctx.lineWidth = 2.2;
+      roundRect(x - w / 2, floatY - h / 2, w, h, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      // 말풍선 꼬리
+      ctx.beginPath();
+      ctx.moveTo(x - 5, floatY + h / 2 - 1);
+      ctx.lineTo(x, floatY + h / 2 + 6);
+      ctx.lineTo(x + 5, floatY + h / 2 - 1);
+      ctx.fillStyle = isDone ? "#ffe4e6" : "#ffffff";
+      ctx.fill();
+
+      ctx.fillStyle = isDone ? "#e11d48" : "#be185d";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(isDone ? "💖" : text, x, floatY);
+      ctx.restore();
+    }
+
+    function drawParkBackground(t) {
+      // 파스텔 잔디
+      const grad = ctx.createLinearGradient(0, 0, 0, LOGICAL_H);
+      grad.addColorStop(0, "#d9f99d");
+      grad.addColorStop(1, "#bef264");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+      // 포근한 산책길 (크림색 부드러운 길)
+      ctx.strokeStyle = "#fef3c7";
+      ctx.lineWidth = 44;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(135, 145);
+      ctx.lineTo(360, 140);
+      ctx.lineTo(585, 145);
+      ctx.moveTo(360, 140);
+      ctx.lineTo(360, 310);
+      ctx.lineTo(135, 395);
+      ctx.moveTo(360, 310);
+      ctx.lineTo(585, 400);
+      ctx.stroke();
+
+      // 길 테두리 점선 돌길 느낌
+      ctx.strokeStyle = "#fde68a";
+      ctx.lineWidth = 36;
+      ctx.stroke();
+
+      // 1) 벚꽃 돗자리 (좌상단)
+      ctx.fillStyle = "#fbcfe8";
+      roundRect(80, 115, 105, 65, 12);
+      ctx.fill();
+      ctx.strokeStyle = "#f472b6";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // 2) 꽃길 계단 & 튤립 (우상단)
+      ctx.fillStyle = "#fde047";
+      roundRect(545, 92, 80, 26, 6);
+      ctx.fill();
+      ctx.fillStyle = "#fb7185";
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath(); ctx.arc(540 + i * 28, 182, 6, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // 3) 햇살 정자 바닥 (중앙 상단)
+      ctx.fillStyle = "#fed7aa";
+      roundRect(310, 95, 100, 68, 16);
+      ctx.fill();
+      ctx.strokeStyle = "#f97316";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // 4) 그늘 벤치 (우하단)
+      ctx.fillStyle = "#b45309";
+      roundRect(545, 370, 82, 22, 6);
+      ctx.fill();
+
+      // 5) 돌다리 구역 & 귀여운 위험물 (돌멩이 표시 - 클리어 전만 보임)
+      if (!doneMap["choco"]) {
+        ctx.fillStyle = "#94a3b8";
+        ctx.beginPath(); ctx.ellipse(180, 385, 12, 8, 0.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath(); ctx.ellipse(165, 408, 16, 7, -0.1, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // 하단 중앙 귀여운 오리 연못
+      ctx.fillStyle = "#7dd3fc";
+      ctx.beginPath(); ctx.ellipse(360, 465, 66, 40, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#bae6fd";
+      ctx.lineWidth = 5;
+      ctx.stroke();
+
+      // 헤엄치는 아기 오리 🐤
+      const duckX = 360 + Math.cos(t * 1.1) * 34;
+      const duckY = 465 + Math.sin(t * 1.1) * 16;
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath(); ctx.arc(duckX, duckY, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(duckX + 5, duckY - 5, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#f97316";
+      ctx.beginPath(); ctx.arc(duckX + 9, duckY - 5, 2.2, 0, Math.PI * 2); ctx.fill();
+
+      // 아기자기한 꽃 장식들
+      const flowerSpots = [
+        [60, 260, "#f472b6"], [240, 220, "#facc15"], [480, 230, "#fb7185"],
+        [660, 280, "#c084fc"], [250, 480, "#f472b6"], [470, 485, "#facc15"]
+      ];
+      flowerSpots.forEach(([fx, fy, col]) => {
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(fx, fy, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.arc(fx, fy, 2, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // 공원 나무들
+      drawTree(58, 95, true);
+      drawTree(662, 95, true);
+      drawTree(55, 470, false);
+      drawTree(665, 470, true);
+    }
+
+    // 게임 시작 및 모달 로직
+    function startGame() {
+      document.getElementById("start-modal").classList.add("hidden");
+      document.getElementById("end-modal").classList.add("hidden");
+      player.x = 360;
+      player.y = 305;
+      player.targetX = null;
+      player.targetY = null;
+      hearts = 100;
+      score = 0;
+      doneMap = {};
+      isPlaying = true;
+      isModalOpen = false;
+      updateUI();
+    }
+
+    function updateUI() {
+      const doneCount = Object.keys(doneMap).length;
+      document.getElementById("ui-hearts").textContent = `${hearts}%`;
+      document.getElementById("ui-score").textContent = `${score}점`;
+      document.getElementById("ui-done").textContent = `${doneCount}/5`;
+    }
+
+    function openStationModal(st) {
+      isModalOpen = true;
+      activeStation = st;
+      player.targetX = null;
+      player.targetY = null;
+      Object.keys(keys).forEach(k => (keys[k] = false));
+
+      document.getElementById("ev-tag").textContent = st.tag;
+      document.getElementById("ev-title").textContent = st.title;
+      document.getElementById("ev-desc").textContent = st.desc;
+      document.getElementById("ev-speech").textContent = st.speech;
+
+      const list = document.getElementById("ev-choices");
+      list.innerHTML = "";
+      const fb = document.getElementById("ev-fb");
+      fb.style.display = "none";
+      document.getElementById("ev-next-btn").classList.add("hidden");
+
+      const shuffled = [...st.choices].sort(() => Math.random() - 0.5);
+      shuffled.forEach((c) => {
+        const btn = document.createElement("button");
+        btn.className = "choice-btn";
+        btn.textContent = c.text;
+        btn.onclick = () => pickChoice(btn, c);
+        list.appendChild(btn);
+      });
+
+      document.getElementById("event-modal").classList.remove("hidden");
+    }
+
+    function pickChoice(btn, choice) {
+      document.querySelectorAll(".choice-btn").forEach(b => (b.disabled = true));
+      const fb = document.getElementById("ev-fb");
+      fb.style.display = "block";
+
+      if (choice.correct) {
+        btn.classList.add("correct");
+        fb.style.background = "#dcfce7";
+        fb.style.color = "#14532d";
+        fb.innerHTML = `<strong>💖 너무 잘했어요! (+20점)</strong><br>${choice.feedback}`;
+        score += 20;
+        spawnHearts(activeStation.x, activeStation.y);
+      } else {
+        btn.classList.add("wrong");
+        fb.style.background = "#fee2e2";
+        fb.style.color = "#7f1d1d";
+        fb.innerHTML = `<strong>💧 조금 위험했어요! (건강/안심 -15%)</strong><br>${choice.feedback}`;
+        hearts = Math.max(0, hearts - 15);
+      }
+
+      doneMap[activeStation.id] = true;
+      updateUI();
+      document.getElementById("ev-next-btn").classList.remove("hidden");
+    }
+
+    function closeEventModal() {
+      document.getElementById("event-modal").classList.add("hidden");
+      isModalOpen = false;
+      if (Object.keys(doneMap).length >= stations.length) {
+        showEnding();
+      }
+    }
+
+    function showEnding() {
+      isPlaying = false;
+      isModalOpen = true;
+      let grade = "B등급 🌸";
+      let title = "수고했어요, 나라 요양보호사!";
+      let desc = "아쉬운 부분도 있었지만 어르신들과 따뜻한 공원 나들이를 마쳤어요!";
+
+      if (score === 100) {
+        grade = "S등급 💖";
+        title = "최고의 힐링 천사, 나라 요양보호사!";
+        desc = "모든 어르신과 초코까지 완벽하고 안전하게 보살폈어요! 공원 가득 웃음꽃이 피었습니다!";
+      } else if (score >= 80) {
+        grade = "A등급 🌟";
+        title = "듬직하고 다정한 나라 요양보호사!";
+        desc = "거의 모든 상황을 아주 훌륭하게 돌보셨어요!";
+      }
+
+      document.getElementById("end-grade").textContent = grade;
+      document.getElementById("end-title").textContent = title;
+      document.getElementById("end-desc").textContent = desc;
+      document.getElementById("end-score").textContent = `${score} / 100점`;
+      document.getElementById("end-heart").textContent = `${hearts}%`;
+      document.getElementById("end-modal").classList.remove("hidden");
+    }
+
+    function spawnHearts(x, y) {
+      for (let i = 0; i < 8; i++) {
+        floatEffects.push({
+          x: x + (Math.random() - 0.5) * 30,
+          y: y - 20,
+          vy: -0.9 - Math.random() * 0.7,
+          life: 1.0,
+          icon: i % 2 === 0 ? "💖" : "✨"
+        });
+      }
+    }
+
+    // 메인 루프
+    let lastTime = performance.now();
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+      const t = now / 1000;
+
+      // 이동 계산
+      let vx = 0;
+      let vy = 0;
+      player.isMoving = false;
+      const speed = 185 * dt;
+
+      if (isPlaying && !isModalOpen) {
+        if (keys["ArrowUp"] || keys["KeyW"]) vy -= 1;
+        if (keys["ArrowDown"] || keys["KeyS"]) vy += 1;
+        if (keys["ArrowLeft"] || keys["KeyA"]) vx -= 1;
+        if (keys["ArrowRight"] || keys["KeyD"]) vx += 1;
+
+        if (vx !== 0 || vy !== 0) {
+          const len = Math.hypot(vx, vy);
+          vx = (vx / len) * speed;
+          vy = (vy / len) * speed;
+          player.isMoving = true;
+        } else if (player.targetX !== null && player.targetY !== null) {
+          const dx = player.targetX - player.x;
+          const dy = player.targetY - player.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist <= speed + 2) {
+            player.x = player.targetX;
+            player.y = player.targetY;
+            player.targetX = null;
+            player.targetY = null;
+          } else {
+            vx = (dx / dist) * speed;
+            vy = (dy / dist) * speed;
+            player.isMoving = true;
+          }
+        }
+      }
+
+      if (player.isMoving) {
+        let nx = Math.max(40, Math.min(LOGICAL_W - 40, player.x + vx));
+        let ny = Math.max(55, Math.min(LOGICAL_H - 35, player.y + vy));
+
+        // 중앙 하단 연못에 빠지지 않도록 부드럽게 밀어내기
+        const pondDx = nx - 360;
+        const pondDy = (ny - 465) * 1.45;
+        const pondDist = Math.hypot(pondDx, pondDy);
+        if (pondDist < 68) {
+          const angle = Math.atan2(pondDy, pondDx);
+          nx = 360 + Math.cos(angle) * 68;
+          ny = 465 + (Math.sin(angle) * 68) / 1.45;
+        }
+
+        player.x = nx;
+        player.y = ny;
+        player.walkPhase += dt * 13;
+      }
+
+      // 미션 지점 자동 도착 판정
+      if (isPlaying && !isModalOpen) {
+        for (const st of stations) {
+          if (!doneMap[st.id]) {
+            const d = Math.hypot(player.x - st.x, player.y - st.y);
+            if (d < 42) {
+              openStationModal(st);
+              break;
+            }
+          }
+        }
+      }
+
+      // 1. 배경 그리기
+      drawParkBackground(t);
+
+      // 2. 터치 목적지 링
+      if (player.targetX !== null) {
+        ctx.strokeStyle = "#ec4899";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(player.targetX, player.targetY + 10, 12 + Math.sin(t * 8) * 3, 6 + Math.sin(t * 8) * 1.5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // 3. Y좌표 기준 정렬(원근감) 후 캐릭터 그리기
+      const drawList = [];
+      stations.forEach((st) => {
+        drawList.push({ y: st.y, draw: () => {
+          if (st.charType === "grandma1") {
+            drawChibi(st.x, st.y, { cloth: "#f9a8d4", hair: "#e2e8f0", skin: "#ffedd5", bun: true, glasses: true }, t * 2);
+          } else if (st.charType === "grandpa1") {
+            drawChibi(st.x, st.y, { cloth: "#93c5fd", hair: "#cbd5e1", skin: "#ffedd5", glasses: true }, t * 2 + 1);
+          } else if (st.charType === "grandma2") {
+            drawChibi(st.x, st.y, { cloth: "#c4b5fd", hair: "#f1f5f9", skin: "#ffedd5", bun: true }, t * 2 + 2);
+          } else if (st.charType === "grandpa2") {
+            drawChibi(st.x, st.y, { cloth: "#86efac", hair: "#cbd5e1", skin: "#ffedd5" }, t * 2 + 3);
+          } else if (st.charType === "dog") {
+            drawCuteDog(st.x, st.y, t);
+          }
+          drawSpeechBubble(st.x, st.y, st.bubble, !!doneMap[st.id], t);
+        }});
+      });
+
+      drawList.push({
+        y: player.y,
+        draw: () => {
+          drawChibi(
+            player.x,
+            player.y,
+            { cloth: "#2dd4bf", hair: "#451a03", skin: "#fed7aa", pigtails: true, apron: true },
+            t * 2.5,
+            player.walkPhase,
+            player.isMoving
+          );
+          // 나라 이름표
+          ctx.fillStyle = "#0f766e";
+          ctx.font = "bold 11px Pretendard, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("나라", player.x, player.y + 28);
+        }
+      });
+
+      drawList.sort((a, b) => a.y - b.y).forEach(item => item.draw());
+
+      // 4. 흩날리는 벚꽃잎
+      petals.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += 0.03;
+        if (p.y > LOGICAL_H) { p.y = -10; p.x = Math.random() * LOGICAL_W; }
+        if (p.x < -10) p.x = LOGICAL_W + 10;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = "rgba(244, 114, 182, 0.7)";
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.size, p.size * 0.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // 5. 떠오르는 하트 이펙트
+      for (let i = floatEffects.length - 1; i >= 0; i--) {
+        const ef = floatEffects[i];
+        ef.y += ef.vy;
+        ef.life -= dt * 0.8;
+        if (ef.life <= 0) {
+          floatEffects.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = ef.life;
+        ctx.font = "18px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(ef.icon, ef.x, ef.y);
+        ctx.restore();
+      }
+    }
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
